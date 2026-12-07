@@ -39,6 +39,18 @@
       "dataJitter": [10, 30, 50]
     }
   },
+  "defaultLayers": {
+    "precipitation": true,
+    "temperature": false,
+    "wind": false,
+    "clouds": false,
+    "radar": false,
+    "outages": false,
+    "devices": true,
+    "tunnels": false,
+    "appneta": false,
+    "ncmFilter": false
+  },
   "includeAppNeta": false,
   "includeSdwanControllers": false,
   "showAlarmLegend": false,

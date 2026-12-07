@@ -14,6 +14,13 @@ import { fetchRadarFrames } from './api/rainviewer.js'
 import { fetchNcmCompliance, ncmConfig } from './api/ncm.js'
 import { ncmInfoForDevice, nonCompliantDevices } from './lib/ncm-compliance.js'
 import { getConfig } from './lib/config.js'
+import {
+  ENV_LAYER_LABELS,
+  clearStoredLayers,
+  loadStoredLayers,
+  resolveInitialLayers,
+  saveStoredLayers,
+} from './lib/layerPrefs.js'
 import DeviceMarker from './components/DeviceMarker.jsx'
 import RainviewerLayer from './components/RainviewerLayer.jsx'
 import Legend from './components/Legend.jsx'
@@ -107,6 +114,10 @@ function makeSortByPrefix(order) {
 export default function App() {
   const params = useUrlParams()
   const config = getConfig()
+  // Which layers start on: built-in defaults < runtime-config.json
+  // `defaultLayers` < this browser's saved choices (see lib/layerPrefs.js).
+  // Read once; later changes are saved by LayerPrefsSaver below.
+  const [initialLayers] = useState(() => resolveInitialLayers(config.defaultLayers, loadStoredLayers()))
   const owmApiKey = config.owmApiKey
   const { center: defaultCenter, zoom: defaultZoom } = config.mapDefaults
   const [devices, setDevices] = useState([])
@@ -409,7 +420,7 @@ export default function App() {
   // (its internal `hidden` resets), even if the user had × -closed it.
   // Starts off — only the Devices layer is on by default; users opt in
   // to the SD-WAN tunnels view (and AppNeta layer below) explicitly.
-  const [tunnelLayerOn, setTunnelLayerOn] = useState(false)
+  const [tunnelLayerOn, setTunnelLayerOn] = useState(initialLayers.tunnels)
 
   // Devices ↔ SD-WAN Tunnels are coupled both ways to enforce the
   // invariant "Tunnels can only be on when Devices is on" (SDWan tunnel
@@ -418,7 +429,7 @@ export default function App() {
   //   - devicesLayerOn becomes false → auto-uncheck Tunnels
   // Both overlays are controlled (`checked={state}` rather than just
   // initial `checked`) so the props re-flow into the layer control UI.
-  const [devicesLayerOn, setDevicesLayerOn] = useState(true)
+  const [devicesLayerOn, setDevicesLayerOn] = useState(initialLayers.devices)
   useEffect(() => {
     if (tunnelLayerOn) setDevicesLayerOn(true)
   }, [tunnelLayerOn])
@@ -430,7 +441,7 @@ export default function App() {
   // Devices layer rather than drawing its own markers, so it's coupled to
   // Devices the same way Tunnels is: turning the filter on turns Devices on,
   // and turning Devices off clears the filter.
-  const [ncmFilterOn, setNcmFilterOn] = useState(false)
+  const [ncmFilterOn, setNcmFilterOn] = useState(initialLayers.ncmFilter)
   useEffect(() => {
     if (ncmFilterOn) setDevicesLayerOn(true)
   }, [ncmFilterOn])
@@ -497,7 +508,8 @@ export default function App() {
   }, [renderableAppnetaMps])
   // Mirrors the AppNeta MPs overlay's on/off state — same pattern as
   // tunnelLayerOn. Starts off so customers without AppNeta see no change.
-  const [appnetaLayerOn, setAppnetaLayerOn] = useState(false)
+  // Can't start on when the AppNeta overlay isn't offered at all (showAppNetaPaths off).
+  const [appnetaLayerOn, setAppnetaLayerOn] = useState(initialLayers.appneta && config.showAppNetaPaths)
 
   // When the AppNeta layer is on, exclude every MP it claims from the
   // device cluster so each MP gets exactly one marker (the AppNeta layer
@@ -581,38 +593,38 @@ export default function App() {
           sortLayers
           sortFunction={makeSortByPrefix(['Precipitation', 'Temperature', 'Wind', 'Clouds', 'Weather Radar', 'Power Outages'])}
         >
-          <Overlay checked name="Precipitation">
+          <Overlay checked={initialLayers.precipitation} name="Precipitation">
             <TileLayer
               attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
               url={`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
               opacity={0.6}
             />
           </Overlay>
-          <Overlay name="Temperature">
+          <Overlay checked={initialLayers.temperature} name="Temperature">
             <TileLayer
               attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
               url={`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
               opacity={0.6}
             />
           </Overlay>
-          <Overlay name="Wind">
+          <Overlay checked={initialLayers.wind} name="Wind">
             <TileLayer
               attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
               url={`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
               opacity={0.6}
             />
           </Overlay>
-          <Overlay name="Clouds">
+          <Overlay checked={initialLayers.clouds} name="Clouds">
             <TileLayer
               attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
               url={`https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
               opacity={0.6}
             />
           </Overlay>
-          <Overlay name="Weather Radar">
+          <Overlay checked={initialLayers.radar} name="Weather Radar">
             <RainviewerLayer host={radarFrames.host} frames={radarFrames.frames} />
           </Overlay>
-          <Overlay name={outagesLabel}>
+          <Overlay checked={initialLayers.outages} name={outagesLabel}>
             <PowerOutageLayer outages={outages} />
           </Overlay>
         </LayersControl>
@@ -645,7 +657,7 @@ export default function App() {
             <TunnelLayer tunnels={visibleTunnels} devicesById={devicesById} />
           </Overlay>
           {config.showAppNetaPaths && (
-            <Overlay name={appnetaLabel}>
+            <Overlay checked={appnetaLayerOn} name={appnetaLabel}>
               <AppNetaLayer
                 paths={visibleAppnetaPaths}
                 appnetaMps={visibleAppnetaMps}
@@ -667,6 +679,16 @@ export default function App() {
         <FitBoundsToDevices devices={dedupedDevices} />
 
         <LayersControlLabeler />
+        <LayerPrefsReset />
+        <LayerPrefsSaver
+          initial={initialLayers}
+          network={{
+            devices: devicesLayerOn,
+            tunnels: tunnelLayerOn,
+            appneta: appnetaLayerOn,
+            ncmFilter: ncmFilterOn,
+          }}
+        />
         <DevicesOverlayWatcher onChange={setDevicesLayerOn} />
         <TunnelOverlayWatcher onChange={setTunnelLayerOn} />
         {config.showAppNetaPaths && <AppNetaOverlayWatcher onChange={setAppnetaLayerOn} />}
@@ -778,6 +800,103 @@ function configureLayersControl(ctrl, cls, badge, tooltip) {
   }
   apply()
   setTimeout(apply, 0)
+}
+
+/**
+ * Remembers the user's layer choices in localStorage.
+ *
+ * Saves only after the user has actually clicked a layer checkbox. Layers
+ * are also added to the map programmatically at startup and when the Devices
+ * coupling rules fire, and saving on those would pin the administrator's
+ * defaults into this browser, so later changes to runtime-config.json would
+ * never reach it.
+ *
+ * The four network layers live in App state and arrive as `network`; the Env
+ * layers have no App state, so their on/off is tracked here from Leaflet's
+ * overlayadd / overlayremove events.
+ */
+function LayerPrefsSaver({ initial, network }) {
+  const map = useMap()
+  const touched = useRef(false)
+  const env = useRef(Object.fromEntries(Object.keys(ENV_LAYER_LABELS).map((k) => [k, initial[k]])))
+  const networkRef = useRef(network)
+  networkRef.current = network
+
+  const save = useCallback(() => {
+    saveStoredLayers({ ...env.current, ...networkRef.current })
+  }, [])
+
+  useEffect(() => {
+    const keyFor = (e) =>
+      typeof e?.name === 'string'
+        ? Object.keys(ENV_LAYER_LABELS).find((k) => e.name.startsWith(ENV_LAYER_LABELS[k]))
+        : undefined
+    // Capture phase: runs before Leaflet's own handlers on the checkbox.
+    const onClick = (e) => {
+      if (e.target?.matches?.('input.leaflet-control-layers-selector')) touched.current = true
+    }
+    const onChange = (on) => (e) => {
+      const key = keyFor(e)
+      if (!key) return
+      env.current[key] = on
+      if (touched.current) save()
+    }
+    const onAdd = onChange(true)
+    const onRemove = onChange(false)
+    const container = map.getContainer()
+    container.addEventListener('click', onClick, true)
+    map.on('overlayadd', onAdd)
+    map.on('overlayremove', onRemove)
+    return () => {
+      container.removeEventListener('click', onClick, true)
+      map.off('overlayadd', onAdd)
+      map.off('overlayremove', onRemove)
+    }
+  }, [map, save])
+
+  useEffect(() => {
+    if (touched.current) save()
+  }, [network.devices, network.tunnels, network.appneta, network.ncmFilter, save])
+
+  return null
+}
+
+/**
+ * Adds a "Reset to defaults" button to the bottom of both layer panels.
+ *
+ * Clicking it forgets this browser's saved layer choices and reloads, so the
+ * map starts again from runtime-config.json `defaultLayers` (or the built-in
+ * defaults). A reload rather than flipping layers in place: the in-place
+ * route would fire overlayadd/overlayremove after the user has already
+ * clicked a checkbox, and LayerPrefsSaver would save the defaults straight
+ * back into localStorage, pinning them. Inside the Portal only the App View
+ * iframe reloads, keeping its URL parameters.
+ *
+ * The button goes in the panel's <section>, not its overlays list, because
+ * Leaflet empties and rebuilds the overlays list whenever a label changes.
+ */
+function LayerPrefsReset() {
+  const map = useMap()
+  useEffect(() => {
+    const corner = map.getContainer().querySelector('.leaflet-top.leaflet-right')
+    if (!corner) return
+    const added = []
+    corner.querySelectorAll('.leaflet-control-layers-list').forEach((list) => {
+      const btn = L.DomUtil.create('button', 'layer-prefs-reset', list)
+      btn.type = 'button'
+      btn.textContent = 'Reset to defaults'
+      btn.title = 'Forget the layer choices saved in this browser and use the configured defaults'
+      L.DomEvent.disableClickPropagation(btn)
+      L.DomEvent.on(btn, 'click', (e) => {
+        L.DomEvent.stop(e)
+        clearStoredLayers()
+        window.location.reload()
+      })
+      added.push(btn)
+    })
+    return () => added.forEach((btn) => btn.remove())
+  }, [map])
+  return null
 }
 
 /** Same pattern as TunnelOverlayWatcher but for the Devices overlay. */
