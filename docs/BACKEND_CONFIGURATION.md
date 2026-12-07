@@ -471,6 +471,97 @@ the iframe — no build needed.
 | `ncm.uiBaseUrl` | NCM web UI address as users' browsers reach it, for the "View in NCM" links. `null` hides them. Only used when `ncm-proxy.properties` is configured. |
 | `ncm.refreshIntervalMs` | How often compliance is reloaded. Default 15 minutes; compliance changes when NCM audits, not minute to minute. |
 | `ncm.lookbackDays` | How far back to look for the audit event that lists a device's failed policies. Default 365. |
+| `defaultLayers` | Which map layers are switched on for someone opening WeatherMap for the first time. See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers) below. |
+| `showAppNetaPaths` | Whether the **AppNeta MPs** layer is offered in the Network menu at all. `false` removes the checkbox (and `defaultLayers.appneta` is then ignored). |
+| `includeAppNeta` | Whether AppNeta Monitoring Points and path targets also appear as ordinary pins in the **Devices** layer. Leave `false`: they aren't real network devices, and the AppNeta MPs layer already draws them. |
+
+### Choosing which layers start on (`defaultLayers`)
+
+**What it is.** A list of every map layer with `true` (on) or `false`
+(off). It decides which checkboxes in the **Env** and **Network** menus
+are ticked when someone opens WeatherMap for the first time.
+
+**Why it exists.** Different teams care about different layers. A
+team that lives in SD-WAN wants tunnels on from the start; a team
+watching storm season wants radar and power outages. `defaultLayers`
+lets you pick the starting point for everyone in one place, without a
+rebuild.
+
+**How it fits with what users click.** WeatherMap decides each layer's
+starting state from three sources. Each one overrides the one before
+it:
+
+1. **Built-in defaults** — Precipitation and Devices on, everything else
+   off. This is how every version before v1.1.6 behaved, and it's what
+   applies if `defaultLayers` is missing (for example, if you restored a
+   `runtime-config.json` from an older release).
+2. **`defaultLayers` in `runtime-config.json`** — your choice for
+   everyone.
+3. **The user's own choices** — saved in their browser (local storage)
+   whenever they tick or untick a layer. These are personal and stay on
+   that browser.
+
+So `defaultLayers` is what a **new** user sees, and what anyone sees
+after clicking **Reset to defaults** in a layer menu. It doesn't
+override layers a user has already chosen — that would defeat the
+point of remembering them.
+
+**How to change it.**
+
+1. On the Portal server, open `runtime-config.json` in the deployed
+   folder (`<PC_HOME>/PC/webapps/pc/apps/user/WeatherMap/`).
+2. Set the layers you want on to `true` and the rest to `false`.
+3. Save, and check the file is still valid JSON — one stray comma and
+   the map won't load (the banner says *Failed to load
+   runtime-config.json*):
+   ```bash
+   python3 -m json.tool runtime-config.json > /dev/null && echo OK
+   ```
+4. Refresh the map. No rebuild or restart is needed: the browser fetches
+   this file fresh on every page load.
+5. To see the result as a new user would, open a private/incognito
+   window, or click **Reset to defaults** in either layer menu. Your own
+   saved choices otherwise take priority.
+
+**The keys**, and the menu label each one controls:
+
+| Key | Menu | Layer |
+|---|---|---|
+| `precipitation` | Env | Precipitation |
+| `temperature` | Env | Temperature |
+| `wind` | Env | Wind |
+| `clouds` | Env | Clouds |
+| `radar` | Env | Weather Radar |
+| `outages` | Env | Power Outages |
+| `devices` | Network | Devices |
+| `tunnels` | Network | SD-WAN Tunnels |
+| `appneta` | Network | AppNeta MPs |
+| `ncmFilter` | Network | Non-Compliant Devices |
+
+**Rules to know:**
+- **Only `true` and `false` count.** A misspelled key, or a value like
+  `"yes"` or `1`, is ignored and that layer keeps its built-in default.
+  This keeps a typo from breaking the map — but it also means a typo
+  fails quietly, so double-check spelling if a layer doesn't change.
+- **`tunnels` and `ncmFilter` switch `devices` on too.** Tunnels are
+  drawn between device pins, and Non-Compliant Devices is a filter on
+  the Devices layer, so neither makes sense with Devices off.
+- **`appneta` needs `showAppNetaPaths: true`.** If the AppNeta MPs
+  layer isn't offered at all, it can't start on.
+- **`ncmFilter` only appears once NCM is configured** (see
+  [`ncm-proxy.properties`](#ncm-proxyproperties--ncm-configuration-compliance-optional)).
+  Until then the setting has no effect.
+- **Upgrading replaces this file.** Back up your `defaultLayers` block
+  before uploading a new release, and re-apply it afterwards — see
+  *Upgrading an existing install* in the README.
+
+> **Not the same as `includeAppNeta` or `showAppNetaPaths`.** All three
+> mention AppNeta, but they answer different questions.
+> `showAppNetaPaths` decides whether the AppNeta MPs checkbox exists.
+> `defaultLayers.appneta` decides whether that checkbox starts ticked.
+> `includeAppNeta` decides whether AppNeta probes are *also* mixed into
+> the Devices layer as if they were network devices — normally you want
+> that `false`.
 
 ---
 
@@ -646,6 +737,25 @@ may be real, not a bug.
 
 **Gray box instead of a map** — CSP is blocking OSM tiles. Confirm
 `https://*.tile.openstreetmap.org` is in the portal's `img-src`.
+
+**Changed `defaultLayers` but the map still shows the old layers** —
+your browser has saved layer choices from earlier clicks, and those
+take priority over `defaultLayers` by design. Click **Reset to
+defaults** at the bottom of either layer menu, or open a
+private/incognito window, to see the new defaults. If a layer still
+doesn't change, check the key's spelling and that the value is a bare
+`true` / `false` (not `"true"` in quotes); anything else is ignored.
+See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers).
+
+**Layer choices aren't remembered between visits** — the browser isn't
+keeping WeatherMap's saved settings. Common causes: a private/incognito
+window (everything is discarded when it closes), a browser policy that
+clears site data on exit, or a policy that blocks site storage
+altogether. WeatherMap still works in these cases — it just starts from
+`defaultLayers` every time. To check, open DevTools → **Application**
+(Chrome/Edge) or **Storage** (Firefox) → **Local Storage** → your
+Portal's address, tick a layer, and look for the key
+`weathermap.layers.v1`.
 
 **Old version showing after redeploy** — the browser caches the
 iframe's JS bundle. Hard refresh (Ctrl+Shift+R) or use an incognito

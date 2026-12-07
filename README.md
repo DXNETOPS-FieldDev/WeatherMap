@@ -116,6 +116,11 @@ guessing.
   (weather, radar, power outages) and network overlays (SD-WAN tunnels,
   AppNeta paths) toggle independently. You can stack just the layers
   relevant to the question you're asking.
+- **Remembers the layers you picked** — tick Wind and SD-WAN Tunnels
+  once, and they're still on after a page reload or a Portal
+  auto-refresh. Administrators choose which layers everyone starts
+  with, and a **Reset to defaults** button in each layer menu brings
+  them back. See [Choosing which layers are on](#choosing-which-layers-are-on).
 - **Filterable legends** — both the SD-WAN sites legend and the AppNeta
   MPs legend have a search box. Useful when you have hundreds of
   branches or paths and only care about a subset.
@@ -286,12 +291,19 @@ account that runs Performance Center, so you can't read them as
 yourself unless you *are* that account. `-p` keeps them `600` in the
 backup rather than widening them.
 
-**2. Note anything you changed in `runtime-config.json`** — most
-often `triageViewPageId` and the NCM link URL:
+**2. Back up `runtime-config.json` and note what you changed in it** —
+most often `triageViewPageId`, the NCM link URL, and (from v1.1.6) the
+`defaultLayers` block that sets which layers start on:
 
 ```bash
+cp -p runtime-config.json ~/weathermap-config-backup/
 grep -E 'triageViewPageId|uiBaseUrl' runtime-config.json
+grep -A 12 '"defaultLayers"' runtime-config.json
 ```
+
+Keeping a copy means you can compare it with the new release's file
+afterwards (`diff ~/weathermap-config-backup/runtime-config.json
+runtime-config.json`) instead of relying on memory.
 
 **3. Upload with "Replace existing apps" ticked.** Without the tick
 the upload is refused — which is harmless, since nothing is written
@@ -413,6 +425,10 @@ value to paste are in
 
 That's it — continue to [Run](#run).
 
+*(Optional)* To change which map layers are switched on when people
+first open WeatherMap — for example, to show SD-WAN tunnels by default
+— see [Choosing which layers are on](#choosing-which-layers-are-on).
+
 See [Reference: other files you can tweak](docs/BACKEND_CONFIGURATION.md#reference-other-files-you-can-tweak)
 in Backend Configuration for `appConfig.properties` and
 `runtime-config.json` details — including the `triageViewPageId`
@@ -433,6 +449,73 @@ hitting Spectrum, PC OData, or AppNeta at all. If you see a populated
 map with `?debug=1` but a blank one without it, the deployment itself
 is fine and the issue is in your backend configuration — see
 [Backend Configuration](docs/BACKEND_CONFIGURATION.md).
+
+---
+
+## Choosing which layers are on
+
+**What a layer is.** Everything WeatherMap draws on top of the base map
+is a *layer* you can switch on or off: weather (precipitation,
+temperature, wind, clouds, radar), power outages, your devices, SD-WAN
+tunnels, AppNeta Monitoring Points, and the Non-Compliant Devices
+filter. The checkboxes live in two menus at the top right of the map —
+click the orange **Env** icon for environment layers, or the blue
+**Network** icon for network layers.
+
+**Why WeatherMap remembers them.** NetOps Portal reloads App Views on a
+timer (auto-refresh), and operators reload pages all the time. Before
+v1.1.6 every reload put the layers back to Precipitation + Devices, so
+anyone who worked with, say, tunnels and radar had to re-tick them
+over and over. Now the map comes back the way you left it.
+
+### For operators: your choices are remembered
+
+- **Tick or untick any layer** and WeatherMap saves that choice. The
+  next time the map loads — after a refresh, an auto-refresh, or
+  tomorrow — the same layers are on.
+- **Choices are saved in your browser**, not on the server. That
+  means they're personal (your settings don't change anyone else's
+  map), and they stay on the computer and browser where you made them.
+  A different browser, a different PC, or a private/incognito window
+  starts from the administrator's defaults.
+- **To start over, click Reset to defaults** at the bottom of either
+  layer menu. It forgets your saved choices for *all* layers in both
+  menus and reloads WeatherMap with the defaults your administrator
+  set. Only the WeatherMap panel reloads, not the whole dashboard.
+
+### For administrators: set the defaults everyone starts with
+
+The starting layers come from the `defaultLayers` block in
+`runtime-config.json`, in the deployed WeatherMap folder on the Portal
+server. Set a layer to `true` to have it on when someone opens
+WeatherMap for the first time (or after they click Reset to defaults).
+For example, to also show SD-WAN tunnels by default:
+
+```json
+"defaultLayers": {
+  "precipitation": true,
+  "temperature": false,
+  "wind": false,
+  "clouds": false,
+  "radar": false,
+  "outages": false,
+  "devices": true,
+  "tunnels": true,
+  "appneta": false,
+  "ncmFilter": false
+}
+```
+
+Save the file and refresh the map — no rebuild, no restart. The
+complete list of keys, the rules that apply, and how to check your
+change are in
+[Choosing which layers start on (`defaultLayers`)](docs/BACKEND_CONFIGURATION.md#choosing-which-layers-start-on-defaultlayers).
+
+> **Why didn't my change show up?** An operator's own saved choices
+> take priority over `defaultLayers` — that's what makes them
+> "remembered". So if you've already clicked layers in your browser,
+> you'll keep seeing your own selection. Click **Reset to defaults**,
+> or open a private/incognito window, to see what a new user sees.
 
 ---
 
