@@ -440,7 +440,14 @@ App View's display name/height in the portal picker.
 Fetched by the App View at startup. Change a value, save, hard-refresh
 the iframe — no build needed.
 
-**Set this to switch a feature on:**
+**Set these to switch a feature on:**
+- **`owmApiKey`** — ships empty (`""`), which hides the Precipitation,
+  Temperature, Wind and Clouds layers and the popup's Weather tab.
+  Paste your own free OpenWeatherMap key to switch them on — `setup.sh`
+  asks for it, and the README explains
+  [how to get one](../README.md#getting-an-openweathermap-api-key).
+  (Releases up to v1.1.5 shipped a shared key here. If you're upgrading
+  and never replaced it, those layers disappear until you add yours.)
 - **`triageViewPageId`** — ships as `null`, which hides the
   "Investigate in Triage View" links. Set it to your own Performance
   Center's Triage View page id to enable them; find it by opening
@@ -451,16 +458,15 @@ the iframe — no build needed.
   exist on your Portal. If you're upgrading, check this value.)
 
 **Worth checking before going live:**
-- **`owmApiKey`** — ships with a shared testing key. Get your own free
-  key at https://openweathermap.org/api so weather features aren't
-  subject to someone else's rate limit.
 - **`odata.topLimit`** — ships at `500`. If your target group has more
   devices than this, they'll be silently truncated. Check your device
   count and raise this if needed.
 
 | Key | Purpose |
 |---|---|
-| `owmApiKey` | OpenWeatherMap API key for weather overlays and the popup's Weather tab. *Worth checking before going live — see above.* |
+| `owmApiKey` | Your OpenWeatherMap API key, for the Precipitation / Temperature / Wind / Clouds layers and the popup's Weather tab. Empty hides them. *See above.* |
+| `devices.refreshIntervalMs` | How often the device list (and CPU / memory / availability) is reloaded in the background. Default 5 minutes. |
+| `alarms.refreshIntervalMs` | How often alarms (marker colors) are reloaded in the background. Default 1 minute. Each refresh is a single Spectrum request; the per-device lookups behind it are redone only with the device list. |
 | `mapDefaults.center` / `.zoom` | Initial map view before devices load. Defaults to the continental US. |
 | `clusterRadius` | Pixel radius for marker clustering. Lower = clusters break apart sooner as you zoom in. |
 | `odata.topLimit` | Maximum devices returned per OData query. *Worth checking before going live — see above.* |
@@ -471,9 +477,17 @@ the iframe — no build needed.
 | `ncm.uiBaseUrl` | NCM web UI address as users' browsers reach it, for the "View in NCM" links. `null` hides them. Only used when `ncm-proxy.properties` is configured. |
 | `ncm.refreshIntervalMs` | How often compliance is reloaded. Default 15 minutes; compliance changes when NCM audits, not minute to minute. |
 | `ncm.lookbackDays` | How far back to look for the audit event that lists a device's failed policies. Default 365. |
+| `tunnels.refreshIntervalMs`, `appnetaPaths.refreshIntervalMs`, `rainviewer.refreshIntervalMs`, `powerOutages.refreshIntervalMs` | How often SD-WAN tunnels (default 1 minute), AppNeta paths (1 minute), radar frames (10 minutes) and power outages (10 minutes) reload. |
 | `defaultLayers` | Which map layers are switched on for someone opening WeatherMap for the first time. See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers) below. |
 | `showAppNetaPaths` | Whether the **AppNeta MPs** layer is offered in the Network menu at all. `false` removes the checkbox (and `defaultLayers.appneta` is then ignored). |
 | `includeAppNeta` | Whether AppNeta Monitoring Points and path targets also appear as ordinary pins in the **Devices** layer. Leave `false`: they aren't real network devices, and the AppNeta MPs layer already draws them. |
+
+**About the refresh intervals.** They keep WeatherMap current without
+reloading the page. Values are in milliseconds
+(`60000` = one minute). `0` turns that refresh off — the data loads
+once per page load. Anything under 10 seconds is treated as 10 seconds,
+so a slip like `60` (meant as seconds) can't flood Performance Center
+or Spectrum with requests. A missing value uses the default.
 
 ### Choosing which layers start on (`defaultLayers`)
 
@@ -491,10 +505,11 @@ rebuild.
 starting state from three sources. Each one overrides the one before
 it:
 
-1. **Built-in defaults** — Precipitation and Devices on, everything else
-   off. This is how every version before v1.1.6 behaved, and it's what
-   applies if `defaultLayers` is missing (for example, if you restored a
-   `runtime-config.json` from an older release).
+1. **Built-in defaults** — Weather Radar and Devices on, everything else
+   off. This applies if `defaultLayers` is missing (for example, if you
+   restored a `runtime-config.json` from an older release). Releases
+   before v1.1.6 started with Precipitation instead of radar; radar is
+   free and needs no key, Precipitation needs an OpenWeatherMap key.
 2. **`defaultLayers` in `runtime-config.json`** — your choice for
    everyone.
 3. **The user's own choices** — saved in their browser (local storage)
@@ -546,6 +561,9 @@ point of remembering them.
 - **`tunnels` and `ncmFilter` switch `devices` on too.** Tunnels are
   drawn between device pins, and Non-Compliant Devices is a filter on
   the Devices layer, so neither makes sense with Devices off.
+- **`precipitation`, `temperature`, `wind` and `clouds` need an
+  `owmApiKey`.** Without a key those four layers aren't in the menu at
+  all, so setting them to `true` has no effect.
 - **`appneta` needs `showAppNetaPaths: true`.** If the AppNeta MPs
   layer isn't offered at all, it can't start on.
 - **`ncmFilter` only appears once NCM is configured** (see
@@ -720,11 +738,29 @@ empty.
 `triageViewPageId` in `runtime-config.json` is null. Set it to the
 Triage View page id for your environment.
 
-**Weather overlay tiles don't display** — `https://tile.openweathermap.org`
+**No Precipitation, Temperature, Wind or Clouds in the Env menu** — no
+OpenWeatherMap key is set: `owmApiKey` in `runtime-config.json` is
+empty. That's how WeatherMap ships. Run `bash setup.sh` and paste your
+key, or edit the file, then refresh. Getting a key is covered in the
+README under
+[Getting an OpenWeatherMap API key](../README.md#getting-an-openweathermap-api-key).
+Weather Radar works without one.
+
+**Radar looks blurry when zoomed in close** — expected. RainViewer's
+free radar stops at a fixed level of detail (its zoom level 7 — about
+a US state filling the screen). Zoom in further and WeatherMap stretches the most
+detailed radar it has rather than showing RainViewer's grey "Zoom Level
+Not Supported" squares.
+
+**Weather overlay tiles don't display** — if the layer isn't in the
+menu at all, see the entry above. If a new key was just added, allow a
+couple of hours for OpenWeatherMap to activate it. Otherwise
+`https://tile.openweathermap.org`
 isn't in CSP `img-src`.
 
 **Weather tab says "Couldn't load weather"** — either the OWM API key
-in `runtime-config.json` is bad (rotate it), or the portal's CSP isn't
+in `runtime-config.json` is bad or not yet active (new keys take a
+couple of hours; otherwise rotate it), or the portal's CSP isn't
 whitelisting OpenWeatherMap. Check the browser console for a CSP
 `connect-src` violation on `https://api.openweathermap.org`.
 
@@ -756,6 +792,17 @@ altogether. WeatherMap still works in these cases — it just starts from
 (Chrome/Edge) or **Storage** (Firefox) → **Local Storage** → your
 Portal's address, tick a layer, and look for the key
 `weathermap.layers.v1`.
+
+**Weather tab says "Current weather isn't set up on this Portal"** — no
+OpenWeatherMap key is set. See *No Precipitation, Temperature, Wind or
+Clouds in the Env menu* above.
+
+**Map doesn't update unless the page is reloaded** — check the refresh
+intervals in `runtime-config.json` (`alarms.refreshIntervalMs`,
+`devices.refreshIntervalMs`) aren't `0`. If a background refresh fails,
+WeatherMap keeps the last good data on screen and logs a warning in the
+browser console (*Alarm refresh failed* / *Device refresh failed*);
+the next refresh tries again.
 
 **Old version showing after redeploy** — the browser caches the
 iframe's JS bundle. Hard refresh (Ctrl+Shift+R) or use an incognito

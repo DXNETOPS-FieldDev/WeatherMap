@@ -33,15 +33,20 @@ up another tool."*
   continent-scale tells you which region is hurting.
 - **Auto-fits to your sites on load** — open the dashboard, see your
   network. No pan-and-zoom dance.
+- **Stays current on its own** — alarms refresh every minute and the
+  device list every five, inside the app, without reloading the page
+  (and without losing where you've zoomed).
 
 ### Understand *why* it's down
 
-- **Live weather overlays** — precipitation, temperature, wind, cloud
-  cover — togglable from the layers control. When a branch link
-  degrades, you'll see if there's a storm sitting on it.
-- **Animated radar playback** — scrub or auto-play the last hour of
-  precipitation across your footprint to correlate link events with
-  weather fronts moving through.
+- **Animated weather radar, on by default** — the last two hours of
+  radar loop over your footprint, so you can line up link events with
+  storms moving through. Free from RainViewer, no account or key
+  needed.
+- **More weather overlays** — precipitation, temperature, wind and
+  cloud cover from OpenWeatherMap, plus current conditions in each
+  device popup. These need a free OpenWeatherMap API key of your own
+  (see [Prerequisites](#prerequisites)).
 - **Power-grid outage overlay** — utility-reported outage polygons from
   the public ODIN feed. Click a polygon to see the utility, county,
   meters affected, cause (storm vs scheduled vs equipment), and ETR.
@@ -133,6 +138,9 @@ guessing.
 
 ## Prerequisites
 
+Only the first two are required. The rest switch on extra features —
+WeatherMap runs without them and simply leaves those features out.
+
 - A NetOps Portal admin account, to reach **Administration →
   Configuration Settings → App Deployment**
 - SSH + sudo access to the NetOps Portal server — needed to allow
@@ -150,6 +158,64 @@ guessing.
   NCM account, if you want device configuration compliance. The NetOps
   Portal server must be able to reach NCM's web application (usually
   port 8880)
+- *(Optional)* An **OpenWeatherMap API key**, for the Precipitation,
+  Temperature, Wind and Clouds layers and the current-conditions
+  Weather tab in device popups. It's free — see
+  [Getting an OpenWeatherMap API key](#getting-an-openweathermap-api-key)
+  below. Without one, those layers are hidden; Weather Radar still works,
+  because RainViewer needs no key.
+- **Internet access from your users' browsers** to the map and weather
+  services — OpenStreetMap (the base map), RainViewer (radar), ODIN
+  (power outages) and, if you add a key, OpenWeatherMap. The browser
+  fetches these directly, not the Portal server, so a workstation
+  firewall or web proxy that blocks them leaves those layers empty. The
+  [connectivity check](tools/connectivity-check/README.md) below tests
+  the same services from the Portal server.
+
+### Getting an OpenWeatherMap API key
+
+**What it is.** A short code (32 letters and digits) that identifies
+your organization to OpenWeatherMap, the service behind the
+Precipitation, Temperature, Wind and Clouds layers.
+
+**Why you need your own.** Earlier releases shipped a shared key, so
+every WeatherMap install drew on the same free allowance and could be
+cut off when someone else used it up. From v1.1.6 WeatherMap ships with
+no key; with your own, the allowance is yours alone.
+
+**What the free plan allows.** At the time of writing, 60 calls a
+minute and 1,000,000 a month, shared by everyone using your key. Each
+weather map tile your users' browsers load, and each Weather tab
+opened, counts as a call. WeatherMap keeps this low on purpose — it
+waits until the map has zoomed to your devices before loading weather,
+and asks for larger, fewer tiles — but several people panning around
+with all four layers on can still hit the per-minute limit. If that
+happens, OpenWeatherMap briefly refuses requests (HTTP 429) and some
+tiles stay blank until the next minute. Check the current limits on
+OpenWeatherMap's [pricing page](https://openweathermap.org/price).
+
+**How to get one:**
+
+1. Create a free account at
+   [home.openweathermap.org/users/sign_up](https://home.openweathermap.org/users/sign_up).
+   A shared team mailbox is a good choice, so the key isn't tied to one
+   person.
+2. Confirm your email address — OpenWeatherMap emails you a link.
+3. Open **[API keys](https://home.openweathermap.org/api_keys)** (your
+   account name → **My API keys**). A key named *Default* is already
+   there; copy it. You can also create a new one named, say,
+   `WeatherMap`.
+4. Keep it for the **Configure** step: `setup.sh` asks you to paste it.
+
+> **A new key can take a couple of hours to start working.** Until
+> then OpenWeatherMap answers *401 Invalid API key* and the weather
+> layers stay blank. That's normal — wait, then refresh the map.
+>
+> **The key isn't a secret like a password.** Users' browsers send it
+> straight to OpenWeatherMap, so anyone using WeatherMap can see it in
+> the browser's developer tools. The worst misuse is someone using up
+> your free allowance; if that happens, delete the key on the API keys
+> page and create a new one.
 
 > **Check connectivity before you install (recommended).** Run the
 > [connectivity check](tools/connectivity-check/README.md) on the NetOps
@@ -292,14 +358,22 @@ yourself unless you *are* that account. `-p` keeps them `600` in the
 backup rather than widening them.
 
 **2. Back up `runtime-config.json` and note what you changed in it** —
-most often `triageViewPageId`, the NCM link URL, and (from v1.1.6) the
-`defaultLayers` block that sets which layers start on:
+most often your OpenWeatherMap key (`owmApiKey`), `triageViewPageId`,
+the NCM link URL, and (from v1.1.6) the `defaultLayers` block that sets
+which layers start on:
 
 ```bash
 cp -p runtime-config.json ~/weathermap-config-backup/
-grep -E 'triageViewPageId|uiBaseUrl' runtime-config.json
+grep -E 'owmApiKey|triageViewPageId|uiBaseUrl' runtime-config.json
 grep -A 12 '"defaultLayers"' runtime-config.json
 ```
+
+> **Upgrading from v1.1.5 or earlier?** Those releases shipped a shared
+> OpenWeatherMap key; v1.1.6 ships none. If you never replaced the
+> shared key, the Precipitation, Temperature, Wind and Clouds layers
+> disappear after the upgrade until you add your own — see
+> [Getting an OpenWeatherMap API key](#getting-an-openweathermap-api-key).
+> Weather Radar keeps working, and is now the default weather layer.
 
 Keeping a copy means you can compare it with the new release's file
 afterwards (`diff ~/weathermap-config-backup/runtime-config.json
@@ -310,8 +384,8 @@ the upload is refused — which is harmless, since nothing is written
 until the box is checked.
 
 **4. Put your configuration back.** Simplest is to re-run the setup
-script, which restores the credentials *and* re-prompts for the Triage
-View page id in one pass:
+script, which restores the credentials *and* re-prompts for your
+OpenWeatherMap key and the Triage View page id in one pass:
 
 ```bash
 cd <PC_HOME>/PC/webapps/pc/apps/user/WeatherMap
@@ -393,6 +467,13 @@ It walks through, in order:
   `https://ncm-host:8880/ncm-webapp/`), and the NCM web UI as reached
   **from users' browsers**, for the "View in NCM" links. Leave the
   second blank to hide those links.
+- **OpenWeatherMap API key** (optional — press Enter to skip). Paste
+  the key from
+  [Getting an OpenWeatherMap API key](#getting-an-openweathermap-api-key).
+  The script saves it in `runtime-config.json` and, if this server can
+  reach the internet, checks that OpenWeatherMap accepts it. Skip it and
+  the Precipitation, Temperature, Wind and Clouds layers stay hidden;
+  re-run the script any time to add one.
 - **Triage View page id** — find this by opening Triage View in your
   Portal and reading the page id out of the URL. Leave it blank to
   hide those links instead.
@@ -464,7 +545,7 @@ click the orange **Env** icon for environment layers, or the blue
 
 **Why WeatherMap remembers them.** NetOps Portal reloads App Views on a
 timer (auto-refresh), and operators reload pages all the time. Before
-v1.1.6 every reload put the layers back to Precipitation + Devices, so
+v1.1.6 every reload put the layers back to the same defaults, so
 anyone who worked with, say, tunnels and radar had to re-tick them
 over and over. Now the map comes back the way you left it.
 
@@ -489,15 +570,16 @@ The starting layers come from the `defaultLayers` block in
 `runtime-config.json`, in the deployed WeatherMap folder on the Portal
 server. Set a layer to `true` to have it on when someone opens
 WeatherMap for the first time (or after they click Reset to defaults).
-For example, to also show SD-WAN tunnels by default:
+WeatherMap ships with Weather Radar and Devices on. For example, to
+also show SD-WAN tunnels by default:
 
 ```json
 "defaultLayers": {
-  "precipitation": true,
+  "precipitation": false,
   "temperature": false,
   "wind": false,
   "clouds": false,
-  "radar": false,
+  "radar": true,
   "outages": false,
   "devices": true,
   "tunnels": true,
@@ -540,7 +622,7 @@ credited as a courtesy.
 | Source | Used for | Attribution |
 |---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Base map tiles | Required by OSM's tile usage policy. Shown in the map's attribution corner whenever the map is displayed. |
-| [OpenWeatherMap](https://openweathermap.org/) | Precipitation / temperature / wind / clouds overlays, current-conditions popup | Required by OWM's terms. Shown in the map's attribution corner while any weather overlay is active. |
+| [OpenWeatherMap](https://openweathermap.org/) | Precipitation / temperature / wind / clouds overlays, current-conditions popup — only when you add your own API key | Required by OWM's terms. Shown in the map's attribution corner while any weather overlay is active. |
 | [RainViewer](https://www.rainviewer.com/) | Animated radar playback | Required under RainViewer's free API terms ("Weather data by RainViewer" with a link back to rainviewer.com). Shown in the map's attribution corner while the radar overlay is active. |
 | [ODIN](https://ornl.opendatasoft.com/) (DoE / Oak Ridge National Laboratory) | Power-grid outage overlay | Courtesy credit — no explicit attribution requirement was found in ODIN's published terms. |
 
