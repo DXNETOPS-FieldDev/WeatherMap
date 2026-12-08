@@ -54,34 +54,17 @@ export async function fetchSpectrumAlarmsForDevice(modelName) {
  * `component` is set (e.g. "Se3/3") when the alarm is on an interface
  * model, and null for device-level alarms.
  */
-export async function fetchSpectrumAlarmsForDevices(modelNames) {
+export async function fetchSpectrumAlarmsForDevices(modelNames, { topologyMaxAgeMs = 0 } = {}) {
   const grouped = new Map(modelNames.map((n) => [n, []]))
   if (modelNames.length === 0) return grouped
 
-  // 1. Resolve device names → model handles. Devices not in Spectrum just
-  //    won't appear in the map and will get an empty alarm list below.
-  const nameToMh = await resolveDeviceHandles(modelNames)
-  if (nameToMh.size === 0) return grouped
-
-  // 2. Enumerate physical-interface child handles for each device, in
-  //    parallel. Non-fatal per device — one device's enumeration failing
-  //    doesn't block the others' alarms.
-  const mhToDeviceName = new Map()
-  for (const [name, mh] of nameToMh) mhToDeviceName.set(mh, name)
-  const interfaceMhs = new Set()
-  await Promise.all(
-    [...nameToMh].map(async ([name, mh]) => {
-      try {
-        const children = await enumerateInterfaceHandles(mh)
-        for (const ch of children) {
-          mhToDeviceName.set(ch, name)
-          interfaceMhs.add(ch)
-        }
-      } catch (e) {
-        console.warn(`Spectrum interface enumeration failed for ${name}:`, e.message)
-      }
-    }),
-  )
+  // Steps 1–2 cost one request per device, so with in-app alarm refresh
+  // they're cached: repeat calls for the same devices within
+  // `topologyMaxAgeMs` reuse the handles and go straight to step 3 (one
+  // request). App.jsx passes the device refresh interval, so new interfaces
+  // are picked up at the same pace as new devices.
+  const { mhToDeviceName, interfaceMhs } = await spectrumTopology(modelNames, topologyMaxAgeMs)
+  if (mhToDeviceName.size === 0) return grouped
 
   // 3. Single alarm query OR'ing 0x129fa (alarmed model handle) across
   //    every device and interface handle we know about.
@@ -122,6 +105,49 @@ export async function fetchSpectrumAlarmsForDevices(modelNames) {
     }
   }
   return grouped
+}
+
+let topologyCache = null // { key, at, value }
+
+async function spectrumTopology(modelNames, maxAgeMs) {
+  const key = [...modelNames].sort().join('\n')
+  const now = Date.now()
+  if (topologyCache && topologyCache.key === key && now - topologyCache.at < maxAgeMs) {
+    return topologyCache.value
+  }
+  const value = await resolveTopology(modelNames)
+  // Only cache a usable answer, so a Spectrum hiccup is retried next time.
+  topologyCache = value.mhToDeviceName.size > 0 ? { key, at: now, value } : null
+  return value
+}
+
+async function resolveTopology(modelNames) {
+  const mhToDeviceName = new Map()
+  const interfaceMhs = new Set()
+
+  // 1. Resolve device names → model handles. Devices not in Spectrum just
+  //    won't appear in the map and will get an empty alarm list.
+  const nameToMh = await resolveDeviceHandles(modelNames)
+  if (nameToMh.size === 0) return { mhToDeviceName, interfaceMhs }
+
+  // 2. Enumerate physical-interface child handles for each device, in
+  //    parallel. Non-fatal per device — one device's enumeration failing
+  //    doesn't block the others' alarms.
+  for (const [name, mh] of nameToMh) mhToDeviceName.set(mh, name)
+  await Promise.all(
+    [...nameToMh].map(async ([name, mh]) => {
+      try {
+        const children = await enumerateInterfaceHandles(mh)
+        for (const ch of children) {
+          mhToDeviceName.set(ch, name)
+          interfaceMhs.add(ch)
+        }
+      } catch (e) {
+        console.warn(`Spectrum interface enumeration failed for ${name}:`, e.message)
+      }
+    }),
+  )
+  return { mhToDeviceName, interfaceMhs }
 }
 
 // Higher rank = more severe. Anything not in the map (or null) → 0.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Test cases for check-connectivity.sh, for maintainers. Run ON a NetOps Portal server
-# that has a configured WeatherMap install (Spectrum, AppNeta, DA and NCM all set up),
+# that has a configured WeatherMap install (Spectrum, AppNeta, DA, NCM and an OpenWeatherMap key all set up),
 # as root so the saved settings are readable, naming your lab's targets:
 #
 #   sudo SPECTRUM_HOST=spectrum.example.com SPECTRUM_IP=192.0.2.10 \

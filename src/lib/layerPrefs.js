@@ -3,7 +3,7 @@
  * user's changes.
  *
  * Precedence, lowest to highest:
- *   1. BUILT_IN_DEFAULTS            — what shipped before this feature existed.
+ *   1. BUILT_IN_DEFAULTS            — Weather Radar and Devices on, the rest off.
  *   2. runtime-config.json
  *      `defaultLayers`              — the administrator's default for everyone.
  *   3. localStorage (STORAGE_KEY)   — this browser's own last choices, saved
@@ -36,12 +36,16 @@ export const LAYER_KEYS = [
   'ncmFilter',
 ]
 
+// Weather Radar rather than Precipitation: radar (RainViewer) is free and
+// needs no API key, while Precipitation needs an OpenWeatherMap key that
+// WeatherMap no longer ships. Applies when runtime-config.json has no
+// `defaultLayers` block, e.g. one restored from an older release.
 export const BUILT_IN_DEFAULTS = {
-  precipitation: true,
+  precipitation: false,
   temperature: false,
   wind: false,
   clouds: false,
-  radar: false,
+  radar: true,
   outages: false,
   devices: true,
   tunnels: false,

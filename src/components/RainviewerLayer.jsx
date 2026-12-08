@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { LayerGroup, TileLayer } from 'react-leaflet'
+import { RAINVIEWER_TILE_OPTIONS } from '../lib/weatherTiles.js'
 
-const TILE_SIZE = 256
+// 512-pixel tiles: a quarter of the requests of 256 (see lib/weatherTiles.js).
+const TILE_SIZE = RAINVIEWER_TILE_OPTIONS.tileSize
 const COLOR_SCHEME = 2 // "Universal Blue" — matches WeatherMap's existing radar look
 const SMOOTH = 1
 const SNOW_COLORS = 1
@@ -63,6 +65,7 @@ export default function RainviewerLayer({ host, frames }) {
         <TileLayer
           key={frame.time}
           url={tileUrl(host, frame)}
+          {...RAINVIEWER_TILE_OPTIONS}
           opacity={frame.time === currentTime ? OPACITY : 0}
           attribution={
             i === 0

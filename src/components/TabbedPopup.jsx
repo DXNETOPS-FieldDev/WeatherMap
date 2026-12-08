@@ -39,7 +39,8 @@ export default function TabbedPopup({ device, apiKey }) {
       : null
 
   useEffect(() => {
-    if (activeTab !== 'weather' || weather || weatherLoading) return
+    // No OpenWeatherMap key configured: nothing to fetch (the tab says why).
+    if (!apiKey || activeTab !== 'weather' || weather || weatherLoading) return
     setWeatherLoading(true)
     const url =
       `https://api.openweathermap.org/data/2.5/weather` +
@@ -130,13 +131,25 @@ export default function TabbedPopup({ device, apiKey }) {
 
         {activeTab === 'weather' && (
           <div className="tab-content">
+            {!apiKey && (
+              <p>
+                Current weather isn't set up on this Portal.
+                <br />
+                <small>
+                  An administrator can add an OpenWeatherMap API key by
+                  re-running setup.sh, or as owmApiKey in runtime-config.json.
+                  Weather Radar in the Env menu works without one.
+                </small>
+              </p>
+            )}
             {weatherLoading && <p>Loading current conditions…</p>}
             {weatherError && (
               <p className="error">
                 Couldn't load weather: {weatherError}
                 <br />
                 <small>
-                  Check the API key in App.jsx, and confirm
+                  Check owmApiKey in runtime-config.json (a new key can take
+                  a couple of hours to start working), and confirm
                   api.openweathermap.org is in the portal CSP connect-src.
                 </small>
               </p>

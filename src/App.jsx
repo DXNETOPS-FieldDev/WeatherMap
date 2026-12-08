@@ -14,6 +14,8 @@ import { fetchRadarFrames } from './api/rainviewer.js'
 import { fetchNcmCompliance, ncmConfig } from './api/ncm.js'
 import { ncmInfoForDevice, nonCompliantDevices } from './lib/ncm-compliance.js'
 import { getConfig } from './lib/config.js'
+import { refreshIntervalMs } from './lib/refresh.js'
+import { OWM_TILE_OPTIONS, owmApiKeyFrom } from './lib/weatherTiles.js'
 import {
   ENV_LAYER_LABELS,
   clearStoredLayers,
@@ -118,7 +120,9 @@ export default function App() {
   // `defaultLayers` < this browser's saved choices (see lib/layerPrefs.js).
   // Read once; later changes are saved by LayerPrefsSaver below.
   const [initialLayers] = useState(() => resolveInitialLayers(config.defaultLayers, loadStoredLayers()))
-  const owmApiKey = config.owmApiKey
+  // '' when no key is configured: the four OpenWeatherMap layers are then
+  // left out of the Env menu and the popup's Weather tab explains why.
+  const owmApiKey = owmApiKeyFrom(config)
   const { center: defaultCenter, zoom: defaultZoom } = config.mapDefaults
   const [devices, setDevices] = useState([])
   const [loading, setLoading] = useState(true)
@@ -132,46 +136,114 @@ export default function App() {
   // AppNeta targets / MPs by name, from the devices query: the target popup links to their PC pages.
   const [appnetaRecords, setAppnetaRecords] = useState(() => new Map())
   const [radarFrames, setRadarFrames] = useState({ host: '', frames: [] })
+  // Weather tiles wait until the map has zoomed to the devices (see
+  // FitBoundsToDevices) — loading them for the starting whole-US view first
+  // roughly doubles the tile requests on every load.
+  const [mapSettled, setMapSettled] = useState(false)
+  const onMapSettled = useCallback(() => setMapSettled(true), [])
   // null until the first NCM load completes; then a fetchNcmCompliance() result.
   const [ncm, setNcm] = useState(null)
 
+  // Devices and their alarms refresh inside the app, like tunnels and AppNeta
+  // paths, so a NOC screen stays current without Portal auto-refresh:
+  //   - devices every devices.refreshIntervalMs (default 5 min): new, removed
+  //     or moved devices, plus fresh CPU / memory / availability;
+  //   - alarms every alarms.refreshIntervalMs (default 1 min). The Spectrum
+  //     handles behind the alarm query are cached for one device interval
+  //     (see spectrum.js), so each alarm refresh is a single request.
+  // Only the first load shows "Loading devices…" or a load error; a failed
+  // refresh keeps the last good data on screen and logs a warning.
+  const deviceRefreshMs = refreshIntervalMs(config.devices?.refreshIntervalMs, 300000)
+  const alarmRefreshMs = refreshIntervalMs(config.alarms?.refreshIntervalMs, 60000)
+  const [alarmsByName, setAlarmsByName] = useState(() => new Map())
+  const fetchAlarms = useCallback(
+    (names) => fetchSpectrumAlarmsForDevices(names, { topologyMaxAgeMs: deviceRefreshMs }),
+    [deviceRefreshMs],
+  )
+
   useEffect(() => {
     let cancelled = false
+    let firstLoad = true
+    // A slow Performance Center or Spectrum must not get a second load
+    // stacked on top of one that's still running.
+    let inFlight = false
     setLoading(true)
     setError(null)
 
-    fetchDevices(params)
-      .then(async ({ devices: data, appnetaRecords: records }) => {
-        if (cancelled) return
-        setAppnetaRecords(records)
-        // Fetch alarms for all devices in one batched POST; merge onto
-        // each device so markers can color by severity without per-tab fetches.
-        const names = data.map((d) => d.name).filter(Boolean)
-        let alarmsByName = new Map()
-        try {
-          alarmsByName = await fetchSpectrumAlarmsForDevices(names)
-        } catch (e) {
-          // Non-fatal: render devices without alarms; alarms tab will show empty.
-          console.warn('Alarm fetch failed:', e.message)
-        }
-        if (cancelled) return
-        const merged = data.map((d) => ({
-          ...d,
-          alarms: alarmsByName.get(d.name) || [],
-        }))
-        setDevices(merged)
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
+    const load = () => {
+      if (inFlight) return
+      inFlight = true
+      fetchDevices(params)
+        .then(async ({ devices: data, appnetaRecords: records }) => {
+          if (cancelled) return
+          // Alarms are fetched before the devices are shown, so markers never
+          // flash green while their alarms are still on the way.
+          const names = data.map((d) => d.name).filter(Boolean)
+          let alarms = null
+          try {
+            alarms = await fetchAlarms(names)
+          } catch (e) {
+            // Non-fatal: devices still render; a refresh keeps the last alarms.
+            console.warn('Alarm fetch failed:', e.message)
+          }
+          if (cancelled) return
+          setAppnetaRecords(records)
+          setDevices(data)
+          if (alarms) setAlarmsByName(alarms)
+          setError(null)
+        })
+        .catch((e) => {
+          if (cancelled) return
+          if (firstLoad) setError(e.message)
+          else console.warn('Device refresh failed:', e.message)
+        })
+        .finally(() => {
+          inFlight = false
+          if (cancelled || !firstLoad) return
+          firstLoad = false
+          setLoading(false)
+        })
+    }
 
+    load()
+    const timer = deviceRefreshMs ? setInterval(load, deviceRefreshMs) : null
     return () => {
       cancelled = true
+      if (timer) clearInterval(timer)
     }
-  }, [params])
+  }, [params, deviceRefreshMs, fetchAlarms])
+
+  // A stable copy of `devices` that only changes when a device is added,
+  // removed, renamed or moved — not on every refresh. The tunnel and AppNeta
+  // queries depend on this, so a routine device refresh doesn't restart them.
+  const deviceIdentityKey = devices
+    .map((d) => `${d.id}|${d.name}|${d.latitude}|${d.longitude}`)
+    .join('\n')
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const stableDevices = useMemo(() => devices, [deviceIdentityKey])
+
+  // Alarm-only refresh between device refreshes. The device load above
+  // already fetched alarms, so this waits one interval before its first run.
+  useEffect(() => {
+    if (!alarmRefreshMs || stableDevices.length === 0) return
+    let cancelled = false
+    const names = stableDevices.map((d) => d.name).filter(Boolean)
+    let inFlight = false // skip a tick while Spectrum is still answering the last one
+    const timer = setInterval(() => {
+      if (inFlight) return
+      inFlight = true
+      fetchAlarms(names)
+        .then((alarms) => { if (!cancelled) setAlarmsByName(alarms) })
+        .catch((e) => console.warn('Alarm refresh failed:', e.message))
+        .finally(() => { inFlight = false })
+    }, alarmRefreshMs)
+    return () => { cancelled = true; clearInterval(timer) }
+  }, [stableDevices, alarmRefreshMs, fetchAlarms])
+
+  const devicesWithAlarms = useMemo(
+    () => devices.map((d) => ({ ...d, alarms: alarmsByName.get(d.name) || [] })),
+    [devices, alarmsByName],
+  )
 
   // Power outages — independent of devices/alarms. Non-fatal on failure:
   // the layer toggle just shows nothing rather than blocking the map.
@@ -184,8 +256,9 @@ export default function App() {
         .catch((e) => console.warn('Power outage fetch failed:', e.message))
     }
     load()
-    const timer = setInterval(load, config.powerOutages.refreshIntervalMs)
-    return () => { cancelled = true; clearInterval(timer) }
+    const ms = refreshIntervalMs(config.powerOutages.refreshIntervalMs, 600000)
+    const timer = ms ? setInterval(load, ms) : null
+    return () => { cancelled = true; if (timer) clearInterval(timer) }
   }, [config.powerOutages.refreshIntervalMs])
 
   // NCM configuration compliance — optional and independent of devices.
@@ -217,8 +290,9 @@ export default function App() {
         .catch((e) => console.warn('RainViewer fetch failed:', e.message))
     }
     load()
-    const timer = setInterval(load, config.rainviewer.refreshIntervalMs)
-    return () => { cancelled = true; clearInterval(timer) }
+    const ms = refreshIntervalMs(config.rainviewer.refreshIntervalMs, 600000)
+    const timer = ms ? setInterval(load, ms) : null
+    return () => { cancelled = true; if (timer) clearInterval(timer) }
   }, [config.rainviewer.refreshIntervalMs])
 
   // Collapse PC duplicate device records (same Name + PrimaryIPAddress,
@@ -231,14 +305,14 @@ export default function App() {
   //   3. Otherwise keep the first encountered.
   // The right long-term fix is for the PC admin to delete the stale record.
   const dedupedDevices = useMemo(() => {
-    if (devices.length === 0) return devices
+    if (devicesWithAlarms.length === 0) return devicesWithAlarms
     const tunnelIds = new Set()
     for (const t of tunnels) {
       if (t.sourceId != null) tunnelIds.add(t.sourceId)
       if (t.destId != null) tunnelIds.add(t.destId)
     }
     const byKey = new Map()
-    for (const d of devices) {
+    for (const d of devicesWithAlarms) {
       if (!d.name || !d.ip) {
         byKey.set(`__nokey:${d.id}`, d)
         continue
@@ -260,7 +334,11 @@ export default function App() {
       if (candHasMetrics && !prevHasMetrics) byKey.set(key, d)
     }
     return [...byKey.values()]
-  }, [devices, tunnels])
+  }, [devicesWithAlarms, tunnels])
+
+  // No devices to zoom to (empty group, or the device query failed): there's
+  // no fit to wait for, so the weather can load for the starting view.
+  const weatherReady = mapSettled || (!loading && dedupedDevices.length === 0)
 
   // Merge the most-severe containing outage onto each device, so the
   // popup's Site Info tab can warn "possible power outage in this area".
@@ -289,9 +367,9 @@ export default function App() {
   // interval (lookbackSeconds is short, so we need to re-poll to keep the
   // sample window current and catch metric spikes as they happen).
   useEffect(() => {
-    if (devices.length === 0) return
+    if (stableDevices.length === 0) return
     let cancelled = false
-    const ids = devices.map((d) => d.id).filter(Boolean)
+    const ids = stableDevices.map((d) => d.id).filter(Boolean)
     const load = () => {
       fetchTunnels(ids, { debug: params.debug })
         .then((data) => {
@@ -304,9 +382,10 @@ export default function App() {
         .catch((e) => console.warn('Tunnel fetch failed:', e.message))
     }
     load()
-    const timer = setInterval(load, config.tunnels.refreshIntervalMs)
-    return () => { cancelled = true; clearInterval(timer) }
-  }, [devices, params.debug, config.tunnels.refreshIntervalMs])
+    const ms = refreshIntervalMs(config.tunnels.refreshIntervalMs, 60000)
+    const timer = ms ? setInterval(load, ms) : null
+    return () => { cancelled = true; if (timer) clearInterval(timer) }
+  }, [stableDevices, params.debug, config.tunnels.refreshIntervalMs])
 
   // AppNeta MP devices — fetched once on app load, regardless of overlay
   // state. Cheap (~25 records) and the data is stable; no need to gate on
@@ -328,10 +407,10 @@ export default function App() {
   // configured interval (default 60s) so metric spikes show up promptly.
   useEffect(() => {
     if (!config.showAppNetaPaths) return
-    if (devices.length === 0 && appnetaMps.length === 0) return
+    if (stableDevices.length === 0 && appnetaMps.length === 0) return
     let cancelled = false
     const byName = new Map()
-    for (const d of devices) if (d.name) byName.set(d.name, d)
+    for (const d of stableDevices) if (d.name) byName.set(d.name, d)
     for (const m of appnetaMps) if (m.name) byName.set(m.name, m)
     const load = () => {
       fetchAppNetaPaths(byName, { debug: params.debug })
@@ -367,10 +446,11 @@ export default function App() {
         .catch((e) => console.warn('AppNeta path fetch failed:', e.message))
     }
     load()
-    const timer = setInterval(load, config.appnetaPaths.refreshIntervalMs)
-    return () => { cancelled = true; clearInterval(timer) }
+    const ms = refreshIntervalMs(config.appnetaPaths.refreshIntervalMs, 60000)
+    const timer = ms ? setInterval(load, ms) : null
+    return () => { cancelled = true; if (timer) clearInterval(timer) }
   }, [
-    devices,
+    stableDevices,
     appnetaMps,
     params.debug,
     config.showAppNetaPaths,
@@ -593,36 +673,60 @@ export default function App() {
           sortLayers
           sortFunction={makeSortByPrefix(['Precipitation', 'Temperature', 'Wind', 'Clouds', 'Weather Radar', 'Power Outages'])}
         >
-          <Overlay checked={initialLayers.precipitation} name="Precipitation">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
-          <Overlay checked={initialLayers.temperature} name="Temperature">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
-          <Overlay checked={initialLayers.wind} name="Wind">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
-          <Overlay checked={initialLayers.clouds} name="Clouds">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
+          {/* OpenWeatherMap layers need a key (owmApiKey in runtime-config.json);
+              without one they're left out of the menu rather than shown empty. */}
+          {owmApiKey && (
+            <Overlay checked={initialLayers.precipitation} name="Precipitation">
+              <DeferredTiles ready={weatherReady}>
+                <TileLayer
+                  attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                  url={`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                  {...OWM_TILE_OPTIONS}
+                  opacity={0.6}
+                />
+              </DeferredTiles>
+            </Overlay>
+          )}
+          {owmApiKey && (
+            <Overlay checked={initialLayers.temperature} name="Temperature">
+              <DeferredTiles ready={weatherReady}>
+                <TileLayer
+                  attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                  url={`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                  {...OWM_TILE_OPTIONS}
+                  opacity={0.6}
+                />
+              </DeferredTiles>
+            </Overlay>
+          )}
+          {owmApiKey && (
+            <Overlay checked={initialLayers.wind} name="Wind">
+              <DeferredTiles ready={weatherReady}>
+                <TileLayer
+                  attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                  url={`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                  {...OWM_TILE_OPTIONS}
+                  opacity={0.6}
+                />
+              </DeferredTiles>
+            </Overlay>
+          )}
+          {owmApiKey && (
+            <Overlay checked={initialLayers.clouds} name="Clouds">
+              <DeferredTiles ready={weatherReady}>
+                <TileLayer
+                  attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                  url={`https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                  {...OWM_TILE_OPTIONS}
+                  opacity={0.6}
+                />
+              </DeferredTiles>
+            </Overlay>
+          )}
           <Overlay checked={initialLayers.radar} name="Weather Radar">
-            <RainviewerLayer host={radarFrames.host} frames={radarFrames.frames} />
+            <DeferredTiles ready={weatherReady}>
+              <RainviewerLayer host={radarFrames.host} frames={radarFrames.frames} />
+            </DeferredTiles>
           </Overlay>
           <Overlay checked={initialLayers.outages} name={outagesLabel}>
             <PowerOutageLayer outages={outages} />
@@ -676,7 +780,7 @@ export default function App() {
         </LayersControl>
 
 
-        <FitBoundsToDevices devices={dedupedDevices} />
+        <FitBoundsToDevices devices={dedupedDevices} onSettled={onMapSettled} />
 
         <LayersControlLabeler />
         <LayerPrefsReset />
@@ -958,26 +1062,49 @@ function AppNetaOverlayWatcher({ onChange }) {
  * useMap() gives us access to the Leaflet map instance from inside the
  * MapContainer's React tree.
  *
- * Re-fits ONLY when the device set composition actually changes (different
- * IDs, or first non-empty load) — not on every `devices` reference change.
- * The auto-refresh effects (tunnels every 60s, AppNeta paths every 60s)
- * cause `dedupedDevices` to re-memo with a fresh array reference even
- * when the underlying devices are identical; without a stable-key guard
- * the map would snap back to fit-all every minute, undoing the user's
- * manual zoom.
+ * Fits ONCE, on the first non-empty device list. Devices, alarms, tunnels
+ * and AppNeta paths all refresh in the background; re-fitting whenever the
+ * device list changed (a device added, or a duplicate record resolved
+ * differently once tunnels arrive) would snap the map back to fit-all and
+ * undo the operator's own pan and zoom. Reloading the App View fits again.
+ *
+ * Calls `onSettled` once the fit has finished moving the map, so the weather
+ * overlays can wait for it instead of loading tiles for the starting view
+ * and then again for the fitted one.
  */
-function FitBoundsToDevices({ devices }) {
+function FitBoundsToDevices({ devices, onSettled }) {
   const map = useMap()
-  const lastKeyRef = useRef('')
+  const fittedRef = useRef(false)
   useEffect(() => {
-    if (devices.length === 0) return
-    const key = devices.map((d) => d.id).sort().join(',')
-    if (key === lastKeyRef.current) return
-    lastKeyRef.current = key
+    if (fittedRef.current || devices.length === 0) return
+    fittedRef.current = true
+    let done = false
+    const settle = () => {
+      if (done) return
+      done = true
+      onSettled?.()
+    }
+    map.once('moveend', settle)
+    // Safety net: if the fit doesn't move the map, no moveend arrives.
+    const fallback = setTimeout(settle, 1500)
     const bounds = L.latLngBounds(devices.map((d) => [d.latitude, d.longitude]))
     map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 })
-  }, [devices, map])
+    return () => {
+      clearTimeout(fallback)
+      map.off('moveend', settle)
+      settle()
+    }
+  }, [devices, map, onSettled])
   return null
+}
+
+/**
+ * Holds weather tiles back until `ready`. The empty LayerGroup is there from
+ * the start so the overlay's checkbox registers (and keeps its ticked state)
+ * straight away; the tile layer is added into it once the map has settled.
+ */
+function DeferredTiles({ ready, children }) {
+  return <LayerGroup>{ready ? children : null}</LayerGroup>
 }
 
 function StatusBanner({ loading, error, count, shown, debug }) {

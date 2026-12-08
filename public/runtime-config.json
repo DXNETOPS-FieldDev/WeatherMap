@@ -1,5 +1,5 @@
 {
-  "owmApiKey": "25f59e73f3785bfc0b07df69c1ea5080",
+  "owmApiKey": "",
   "mapDefaults": {
     "center": [37.0902, -95.7129],
     "zoom": 4
@@ -8,6 +8,12 @@
   "odata": {
     "topLimit": 500,
     "resolution": "RATE"
+  },
+  "devices": {
+    "refreshIntervalMs": 300000
+  },
+  "alarms": {
+    "refreshIntervalMs": 60000
   },
   "powerOutages": {
     "apiUrl": "https://ornl.opendatasoft.com/api/explore/v2.1/catalog/datasets/odin-real-time-outages-county",
@@ -40,11 +46,11 @@
     }
   },
   "defaultLayers": {
-    "precipitation": true,
+    "precipitation": false,
     "temperature": false,
     "wind": false,
     "clouds": false,
-    "radar": false,
+    "radar": true,
     "outages": false,
     "devices": true,
     "tunnels": false,
