@@ -2,13 +2,16 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BUILT_IN_DEFAULTS,
-  STORAGE_KEY,
+  LEGACY_STORAGE_KEY,
   clearStoredLayers,
   loadStoredLayers,
   pickLayerFlags,
   resolveInitialLayers,
   saveStoredLayers,
+  storageKeyFor,
 } from '../src/lib/layerPrefs.js'
+
+const KEY = storageKeyFor('/pc/apps/user/WeatherMap/index.html', '7232')
 
 function fakeStorage(initial = {}) {
   const data = { ...initial }
@@ -49,14 +52,14 @@ test('tunnels or the non-compliant filter force Devices on', () => {
 
 test('save then load round-trips only the known flags', () => {
   const s = fakeStorage()
-  assert.equal(saveStoredLayers({ appneta: true, tunnels: false, junk: 5 }, s), true)
-  assert.deepEqual(JSON.parse(s.data[STORAGE_KEY]), { appneta: true, tunnels: false })
-  assert.deepEqual(loadStoredLayers(s), { appneta: true, tunnels: false })
+  assert.equal(saveStoredLayers({ appneta: true, tunnels: false, junk: 5 }, s, KEY), true)
+  assert.deepEqual(JSON.parse(s.data[KEY]), { appneta: true, tunnels: false })
+  assert.deepEqual(loadStoredLayers(s, KEY), { appneta: true, tunnels: false })
 })
 
 test('corrupt or missing stored data loads as empty', () => {
-  assert.deepEqual(loadStoredLayers(fakeStorage({ [STORAGE_KEY]: '{not json' })), {})
-  assert.deepEqual(loadStoredLayers(fakeStorage()), {})
+  assert.deepEqual(loadStoredLayers(fakeStorage({ [KEY]: '{not json' }), KEY), {})
+  assert.deepEqual(loadStoredLayers(fakeStorage(), KEY), {})
   assert.deepEqual(loadStoredLayers(null), {})
 })
 
@@ -73,7 +76,51 @@ test('blocked storage never throws', () => {
 
 test('clearing returns to the configured defaults', () => {
   const s = fakeStorage()
-  saveStoredLayers({ appneta: true }, s)
-  clearStoredLayers(s)
-  assert.deepEqual(loadStoredLayers(s), {})
+  saveStoredLayers({ appneta: true }, s, KEY)
+  clearStoredLayers(s, KEY)
+  assert.deepEqual(loadStoredLayers(s, KEY), {})
+})
+
+test('the key is per install folder and group', () => {
+  assert.equal(KEY, 'weathermap.layers.v1:/pc/apps/user/WeatherMap/:7232')
+  const thresholds = storageKeyFor('/pc/apps/user/WeatherMap-Thresholds/index.html', '7232')
+  const otherGroup = storageKeyFor('/pc/apps/user/WeatherMap/index.html', '1')
+  assert.notEqual(thresholds, KEY)
+  assert.notEqual(otherGroup, KEY)
+  assert.equal(storageKeyFor('/pc/apps/user/WeatherMap/', '7232'), KEY) // no file name
+  assert.equal(storageKeyFor(undefined, null), 'weathermap.layers.v1:/:')
+})
+
+test('installs and groups no longer overwrite each other', () => {
+  const s = fakeStorage()
+  const beta = storageKeyFor('/pc/apps/user/WeatherMap-Beta/index.html', '7232')
+  saveStoredLayers({ radar: false }, s, KEY)
+  saveStoredLayers({ radar: true, tunnels: true }, s, beta)
+  assert.deepEqual(loadStoredLayers(s, KEY), { radar: false })
+  assert.deepEqual(loadStoredLayers(s, beta), { radar: true, tunnels: true })
+})
+
+test('choices saved under the old shared key move to the first install that loads', () => {
+  const s = fakeStorage({ [LEGACY_STORAGE_KEY]: JSON.stringify({ outages: true }) })
+  assert.deepEqual(loadStoredLayers(s, KEY), { outages: true })
+  assert.equal(s.data[LEGACY_STORAGE_KEY], undefined)
+  assert.equal(s.data[KEY], JSON.stringify({ outages: true }))
+  const beta = storageKeyFor('/pc/apps/user/WeatherMap-Beta/index.html', '7232')
+  assert.deepEqual(loadStoredLayers(s, beta), {}) // already moved
+})
+
+test('an existing per-install value wins over the old shared key, which is left alone', () => {
+  const s = fakeStorage({
+    [LEGACY_STORAGE_KEY]: JSON.stringify({ outages: true }),
+    [KEY]: JSON.stringify({ outages: false }),
+  })
+  assert.deepEqual(loadStoredLayers(s, KEY), { outages: false })
+  assert.ok(LEGACY_STORAGE_KEY in s.data)
+})
+
+test('Reset after the move does not bring the old choices back', () => {
+  const s = fakeStorage({ [LEGACY_STORAGE_KEY]: JSON.stringify({ outages: true }) })
+  loadStoredLayers(s, KEY)
+  clearStoredLayers(s, KEY)
+  assert.deepEqual(loadStoredLayers(s, KEY), {})
 })

@@ -15,6 +15,7 @@ import { fetchNcmCompliance, ncmConfig } from './api/ncm.js'
 import { ncmInfoForDevice, nonCompliantDevices } from './lib/ncm-compliance.js'
 import { getConfig } from './lib/config.js'
 import { refreshIntervalMs } from './lib/refresh.js'
+import { makeTimeWindow } from './lib/timeWindow.js'
 import { OWM_TILE_OPTIONS, owmApiKeyFrom } from './lib/weatherTiles.js'
 import {
   ENV_LAYER_LABELS,
@@ -147,7 +148,9 @@ export default function App() {
   // Devices and their alarms refresh inside the app, like tunnels and AppNeta
   // paths, so a NOC screen stays current without Portal auto-refresh:
   //   - devices every devices.refreshIntervalMs (default 5 min): new, removed
-  //     or moved devices, plus fresh CPU / memory / availability;
+  //     or moved devices, plus fresh CPU / memory / availability. A "last
+  //     hour"-style window from the URL moves forward to now on each refresh
+  //     (see lib/timeWindow.js); a fixed historical window stays as it is;
   //   - alarms every alarms.refreshIntervalMs (default 1 min). The Spectrum
   //     handles behind the alarm query are cached for one device interval
   //     (see spectrum.js), so each alarm refresh is a single request.
@@ -156,6 +159,7 @@ export default function App() {
   const deviceRefreshMs = refreshIntervalMs(config.devices?.refreshIntervalMs, 300000)
   const alarmRefreshMs = refreshIntervalMs(config.alarms?.refreshIntervalMs, 60000)
   const [alarmsByName, setAlarmsByName] = useState(() => new Map())
+  const [timeWindow] = useState(() => makeTimeWindow(params.startTime, params.endTime))
   const fetchAlarms = useCallback(
     (names) => fetchSpectrumAlarmsForDevices(names, { topologyMaxAgeMs: deviceRefreshMs }),
     [deviceRefreshMs],
@@ -173,7 +177,7 @@ export default function App() {
     const load = () => {
       if (inFlight) return
       inFlight = true
-      fetchDevices(params)
+      fetchDevices({ ...params, ...timeWindow() })
         .then(async ({ devices: data, appnetaRecords: records }) => {
           if (cancelled) return
           // Alarms are fetched before the devices are shown, so markers never
@@ -211,7 +215,7 @@ export default function App() {
       cancelled = true
       if (timer) clearInterval(timer)
     }
-  }, [params, deviceRefreshMs, fetchAlarms])
+  }, [params, timeWindow, deviceRefreshMs, fetchAlarms])
 
   // A stable copy of `devices` that only changes when a device is added,
   // removed, renamed or moved — not on every refresh. The tunnel and AppNeta
@@ -1075,6 +1079,11 @@ function AppNetaOverlayWatcher({ onChange }) {
 function FitBoundsToDevices({ devices, onSettled }) {
   const map = useMap()
   const fittedRef = useRef(false)
+  const onSettledRef = useRef(onSettled)
+  onSettledRef.current = onSettled
+  // Stops listening if the map goes away mid-zoom.
+  const cancelRef = useRef(null)
+  useEffect(() => () => cancelRef.current?.(), [])
   useEffect(() => {
     if (fittedRef.current || devices.length === 0) return
     fittedRef.current = true
@@ -1082,19 +1091,25 @@ function FitBoundsToDevices({ devices, onSettled }) {
     const settle = () => {
       if (done) return
       done = true
-      onSettled?.()
+      cancelRef.current = null
+      clearTimeout(fallback)
+      map.off('moveend', settle)
+      onSettledRef.current?.()
     }
     map.once('moveend', settle)
     // Safety net: if the fit doesn't move the map, no moveend arrives.
     const fallback = setTimeout(settle, 1500)
-    const bounds = L.latLngBounds(devices.map((d) => [d.latitude, d.longitude]))
-    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 })
-    return () => {
+    cancelRef.current = () => {
+      done = true
       clearTimeout(fallback)
       map.off('moveend', settle)
-      settle()
     }
-  }, [devices, map, onSettled])
+    const bounds = L.latLngBounds(devices.map((d) => [d.latitude, d.longitude]))
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 })
+    // No cleanup here on purpose: a device or alarm update arriving mid-zoom
+    // re-runs this effect (it returns straight away), and settling in the
+    // cleanup would let weather tiles start before the zoom has finished.
+  }, [devices, map])
   return null
 }
 

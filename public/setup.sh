@@ -199,8 +199,9 @@ fi
 # --- runtime-config.json: OpenWeatherMap API key (optional) -------------
 
 # WeatherMap doesn't ship an OpenWeatherMap key. Without one, the
-# Precipitation / Temperature / Wind / Clouds layers and the popup's Weather
-# tab are hidden; Weather Radar (RainViewer) needs no key and still works.
+# Precipitation / Temperature / Wind / Clouds layers are left out of the
+# Env menu and the popup's Weather tab shows a "not set up" message; Weather
+# Radar (RainViewer) needs no key and still works.
 # The key isn't a password — users' browsers send it straight to
 # OpenWeatherMap — so it's read visibly, which lets you check the paste.
 echo "--- OpenWeatherMap (Precipitation, Temperature, Wind, Clouds layers and the Weather tab) ---"
@@ -212,14 +213,14 @@ if [[ -n "$current_owm" ]]; then
   echo "A key is already set (ending ...${current_owm: -4})."
   owm_key=$(ask "Paste a new OpenWeatherMap API key (blank = keep the current one)")
 else
-  owm_key=$(ask "Paste your OpenWeatherMap API key (blank = skip; those layers stay hidden)")
+  owm_key=$(ask "Paste your OpenWeatherMap API key (blank = skip; those layers stay off)")
 fi
 owm_key="${owm_key//[[:space:]]/}"
 if [[ -z "$owm_key" ]]; then
   if [[ -n "$current_owm" ]]; then
     echo "  Kept the current key."
   else
-    echo "  No key — the OpenWeatherMap layers and Weather tab stay hidden. Re-run to add one."
+    echo "  No key — the OpenWeatherMap layers stay off and the Weather tab says it isn't set up. Re-run to add one."
   fi
 elif [[ ! "$owm_key" =~ ^[A-Za-z0-9]{16,64}$ ]]; then
   echo "  That doesn't look like an OpenWeatherMap key (letters and digits only,"
