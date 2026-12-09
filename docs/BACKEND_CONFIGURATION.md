@@ -483,7 +483,12 @@ the iframe — no build needed.
 | `includeAppNeta` | Whether AppNeta Monitoring Points and path targets also appear as ordinary pins in the **Devices** layer. Leave `false`: they aren't real network devices, and the AppNeta MPs layer already draws them. |
 
 **About the refresh intervals.** They keep WeatherMap current without
-reloading the page. Values are in milliseconds
+reloading the page, so a NOC screen doesn't need Portal auto-refresh.
+Each device refresh also moves the metrics window forward: if the
+dashboard's time range ends at about the time the map loaded (a "last
+hour"-style range), CPU, memory and availability are fetched for the
+same length of time ending *now*. A fixed range in the past stays as it
+is. Values are in milliseconds
 (`60000` = one minute). `0` turns that refresh off — the data loads
 once per page load. Anything under 10 seconds is treated as 10 seconds,
 so a slip like `60` (meant as seconds) can't flood Performance Center
@@ -790,12 +795,20 @@ clears site data on exit, or a policy that blocks site storage
 altogether. WeatherMap still works in these cases — it just starts from
 `defaultLayers` every time. To check, open DevTools → **Application**
 (Chrome/Edge) or **Storage** (Firefox) → **Local Storage** → your
-Portal's address, tick a layer, and look for the key
-`weathermap.layers.v1`.
+Portal's address, tick a layer, and look for a key starting
+`weathermap.layers.v1:`. It's followed by the app's folder and group ID
+(for example `weathermap.layers.v1:/pc/apps/user/WeatherMap/:7232`), so
+each install and each group's dashboard has its own.
 
 **Weather tab says "Current weather isn't set up on this Portal"** — no
 OpenWeatherMap key is set. See *No Precipitation, Temperature, Wind or
 Clouds in the Env menu* above.
+
+**CPU / memory / availability don't change between reloads** — check
+the dashboard's time range. WeatherMap only moves the window forward
+when the range ends at about the time the map loaded, such as "last
+hour". A range that ended earlier is treated as a fixed historical view
+and its numbers stay the same by design.
 
 **Map doesn't update unless the page is reloaded** — check the refresh
 intervals in `runtime-config.json` (`alarms.refreshIntervalMs`,

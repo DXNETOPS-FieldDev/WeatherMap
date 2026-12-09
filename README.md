@@ -33,9 +33,11 @@ up another tool."*
   continent-scale tells you which region is hurting.
 - **Auto-fits to your sites on load** — open the dashboard, see your
   network. No pan-and-zoom dance.
-- **Stays current on its own** — alarms refresh every minute and the
-  device list every five, inside the app, without reloading the page
-  (and without losing where you've zoomed).
+- **Stays current on its own** — alarms refresh every minute, and the
+  device list with its CPU, memory and availability every five, inside
+  the app, without reloading the page (and without losing where you've
+  zoomed). NOC screens no longer need Portal auto-refresh: on a "last
+  hour"-style dashboard the metrics keep moving forward with the clock.
 
 ### Understand *why* it's down
 
@@ -412,6 +414,19 @@ in memory for the life of the JVM:
 sudo systemctl restart caperfcenter_console
 ```
 
+**6. (Upgrading from v1.1.5 or earlier) Turn off Portal auto-refresh.**
+From v1.1.6 WeatherMap keeps alarms, devices and their metrics current
+by itself, so a NOC screen no longer needs the dashboard to reload.
+Auto-refresh still works, but each reload re-zooms the map to fit all
+devices and closes open popups. If WeatherMap is the only thing on the
+dashboard, turn auto-refresh off, or set it to a long interval such as
+once a day to pick up new releases.
+
+Saved layer choices carry over: the first WeatherMap a browser opens
+after the upgrade keeps that person's choices, and any other installs
+(Thresholds, Beta) or groups' dashboards start from their defaults. See
+[Choosing which layers are on](#choosing-which-layers-are-on).
+
 ---
 
 ## Configure
@@ -559,6 +574,11 @@ over and over. Now the map comes back the way you left it.
   map), and they stay on the computer and browser where you made them.
   A different browser, a different PC, or a private/incognito window
   starts from the administrator's defaults.
+- **Each WeatherMap keeps its own choices.** If your Portal has more
+  than one install (say WeatherMap and WeatherMap-Thresholds), or
+  dashboards for different groups, each one remembers its layers
+  separately. Two dashboards showing the same group from the same
+  install share them.
 - **To start over, click Reset to defaults** at the bottom of either
   layer menu. It forgets your saved choices for *all* layers in both
   menus and reloads WeatherMap with the defaults your administrator
