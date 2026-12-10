@@ -810,6 +810,19 @@ when the range ends at about the time the map loaded, such as "last
 hour". A range that ended earlier is treated as a fixed historical view
 and its numbers stay the same by design.
 
+**The banner turns amber or red ("Alarms not updated since 5:24 PM")** —
+a background refresh is failing, and the map is showing the last data it
+got. Amber means WeatherMap is still retrying; red means that data hasn't
+updated for three of its refresh intervals, and at least 5 minutes (with
+the default intervals: alarms 5 minutes, devices 15). Reload the page first. On a NOC screen with Portal auto-refresh
+off, the usual cause is an expired Portal session: the Spectrum proxy then
+answers HTTP 404. If a reload doesn't clear it, check the browser's
+DevTools console for "Alarm refresh failed" or "Device refresh failed" and
+the backend it names. A refresh that comes back with no devices after the
+map already showed some is treated the same way, so a bad answer can't
+empty the map. Normally the banner shows the time of the last alarm
+update, e.g. "67 devices · updated 5:24 PM".
+
 **Map doesn't update unless the page is reloaded** — check the refresh
 intervals in `runtime-config.json` (`alarms.refreshIntervalMs`,
 `devices.refreshIntervalMs`) aren't `0`. If a background refresh fails,

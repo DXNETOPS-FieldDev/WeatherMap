@@ -16,6 +16,7 @@ import { ncmInfoForDevice, nonCompliantDevices } from './lib/ncm-compliance.js'
 import { getConfig } from './lib/config.js'
 import { refreshIntervalMs } from './lib/refresh.js'
 import { makeTimeWindow } from './lib/timeWindow.js'
+import { keepPreviousDevices, refreshStatus } from './lib/refreshHealth.js'
 import { OWM_TILE_OPTIONS, owmApiKeyFrom } from './lib/weatherTiles.js'
 import {
   ENV_LAYER_LABELS,
@@ -155,11 +156,26 @@ export default function App() {
   //     handles behind the alarm query are cached for one device interval
   //     (see spectrum.js), so each alarm refresh is a single request.
   // Only the first load shows "Loading devices…" or a load error; a failed
-  // refresh keeps the last good data on screen and logs a warning.
+  // refresh keeps the last good data on screen, logs a warning, and is
+  // recorded in `health` so the status banner can say the data is stale
+  // (with Portal auto-refresh off, nothing else would show it).
   const deviceRefreshMs = refreshIntervalMs(config.devices?.refreshIntervalMs, 300000)
   const alarmRefreshMs = refreshIntervalMs(config.alarms?.refreshIntervalMs, 60000)
   const [alarmsByName, setAlarmsByName] = useState(() => new Map())
   const [timeWindow] = useState(() => makeTimeWindow(params.startTime, params.endTime))
+  // When each background refresh last worked, and whether its last attempt failed (see lib/refreshHealth.js).
+  const [health, setHealth] = useState({
+    devices: { lastOkAt: null, lastFailed: false },
+    alarms: { lastOkAt: null, lastFailed: false },
+  })
+  const markRefresh = useCallback((source, ok) => {
+    setHealth((h) => ({
+      ...h,
+      [source]: ok ? { lastOkAt: Date.now(), lastFailed: false } : { ...h[source], lastFailed: true },
+    }))
+  }, [])
+  // How many devices the map is showing, for keepPreviousDevices.
+  const shownDeviceCount = useRef(0)
   const fetchAlarms = useCallback(
     (names) => fetchSpectrumAlarmsForDevices(names, { topologyMaxAgeMs: deviceRefreshMs }),
     [deviceRefreshMs],
@@ -180,6 +196,14 @@ export default function App() {
       fetchDevices({ ...params, ...timeWindow() })
         .then(async ({ devices: data, appnetaRecords: records }) => {
           if (cancelled) return
+          // A refresh that comes back empty after a good load is treated as a
+          // failure: a query answered with a sign-in page instead of data
+          // parses as zero devices, and would otherwise empty the map.
+          if (keepPreviousDevices(shownDeviceCount.current, data, firstLoad)) {
+            console.warn('Device refresh returned no devices; keeping the last ones')
+            markRefresh('devices', false)
+            return
+          }
           // Alarms are fetched before the devices are shown, so markers never
           // flash green while their alarms are still on the way.
           const names = data.map((d) => d.name).filter(Boolean)
@@ -193,13 +217,19 @@ export default function App() {
           if (cancelled) return
           setAppnetaRecords(records)
           setDevices(data)
+          shownDeviceCount.current = data.length
+          markRefresh('devices', true)
           if (alarms) setAlarmsByName(alarms)
+          markRefresh('alarms', Boolean(alarms))
           setError(null)
         })
         .catch((e) => {
           if (cancelled) return
           if (firstLoad) setError(e.message)
-          else console.warn('Device refresh failed:', e.message)
+          else {
+            console.warn('Device refresh failed:', e.message)
+            markRefresh('devices', false)
+          }
         })
         .finally(() => {
           inFlight = false
@@ -215,7 +245,7 @@ export default function App() {
       cancelled = true
       if (timer) clearInterval(timer)
     }
-  }, [params, timeWindow, deviceRefreshMs, fetchAlarms])
+  }, [params, timeWindow, deviceRefreshMs, fetchAlarms, markRefresh])
 
   // A stable copy of `devices` that only changes when a device is added,
   // removed, renamed or moved — not on every refresh. The tunnel and AppNeta
@@ -237,12 +267,34 @@ export default function App() {
       if (inFlight) return
       inFlight = true
       fetchAlarms(names)
-        .then((alarms) => { if (!cancelled) setAlarmsByName(alarms) })
-        .catch((e) => console.warn('Alarm refresh failed:', e.message))
+        .then((alarms) => {
+          if (cancelled) return
+          setAlarmsByName(alarms)
+          markRefresh('alarms', true)
+        })
+        .catch((e) => {
+          console.warn('Alarm refresh failed:', e.message)
+          if (!cancelled) markRefresh('alarms', false)
+        })
         .finally(() => { inFlight = false })
     }, alarmRefreshMs)
     return () => { cancelled = true; clearInterval(timer) }
-  }, [stableDevices, alarmRefreshMs, fetchAlarms])
+  }, [stableDevices, alarmRefreshMs, fetchAlarms, markRefresh])
+
+  // The banner's refresh state, re-checked every 30 s: data going stale is a
+  // matter of time passing, not of an event.
+  const [clock, setClock] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setClock(Date.now()), 30000)
+    return () => clearInterval(t)
+  }, [])
+  const refreshState = refreshStatus(
+    [
+      { name: 'Devices', intervalMs: deviceRefreshMs, ...health.devices },
+      { name: 'Alarms', intervalMs: alarmRefreshMs, ...health.alarms },
+    ],
+    Math.max(clock, health.devices.lastOkAt ?? 0, health.alarms.lastOkAt ?? 0),
+  )
 
   const devicesWithAlarms = useMemo(
     () => devices.map((d) => ({ ...d, alarms: alarmsByName.get(d.name) || [] })),
@@ -645,6 +697,7 @@ export default function App() {
         count={dedupedDevices.length}
         shown={ncmFilterActive ? displayedDevices.length : null}
         debug={params.debug}
+        refresh={refreshState}
       />
       {tunnelLayerOn && tunnelMetricsUnavailable && (
         <div className="status-banner status-empty tunnel-metrics-note">
@@ -1122,7 +1175,7 @@ function DeferredTiles({ ready, children }) {
   return <LayerGroup>{ready ? children : null}</LayerGroup>
 }
 
-function StatusBanner({ loading, error, count, shown, debug }) {
+function StatusBanner({ loading, error, count, shown, debug, refresh }) {
   if (error) {
     return (
       <div className="status-banner status-error">
@@ -1140,17 +1193,30 @@ function StatusBanner({ loading, error, count, shown, debug }) {
       </div>
     )
   }
-  if (shown != null) {
+  const what = shown != null
+    ? `${shown} of ${count} device${count === 1 ? '' : 's'} · non-compliant only`
+    : `${count} device${count === 1 ? '' : 's'}`
+  // Background refreshes failing: the map is showing older data. Amber while
+  // retrying, red once it has gone on too long (see lib/refreshHealth.js).
+  if (refresh && refresh.level !== 'ok') {
+    const since = refresh.since != null ? ` since ${clockTime(refresh.since)}` : ''
     return (
-      <div className="status-banner status-ok">
-        {shown} of {count} device{count === 1 ? '' : 's'} · non-compliant only
+      <div className={`status-banner ${refresh.level === 'failed' ? 'status-error' : 'status-empty'}`}>
+        {what} · {refresh.source} not updated{since}
+        {refresh.level === 'failed' ? ' — reload this page; if it persists, check the Portal session' : ' — retrying'}
       </div>
     )
   }
   return (
     <div className="status-banner status-ok">
-      {count} device{count === 1 ? '' : 's'}
+      {what}
+      {refresh?.updatedAt != null && ` · updated ${clockTime(refresh.updatedAt)}`}
       {debug && ' (debug mode — using sample data)'}
     </div>
   )
+}
+
+// "5:24 PM" or "17:24", in the viewer's own locale and time zone.
+function clockTime(ms) {
+  return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }

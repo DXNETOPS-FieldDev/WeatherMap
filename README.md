@@ -38,6 +38,8 @@ up another tool."*
   the app, without reloading the page (and without losing where you've
   zoomed). NOC screens no longer need Portal auto-refresh: on a "last
   hour"-style dashboard the metrics keep moving forward with the clock.
+  The banner shows when the data last updated, and turns amber or red if
+  the background refreshes stop working.
 
 ### Understand *why* it's down
 
