@@ -424,11 +424,15 @@ Controls the iframe URL the portal navigates to (`{ItemIdDA}`,
 App View's display name/height in the portal picker.
 
 **Sizing the App View panel:**
-- **Height** — set `height` here (pixels). NetOps Portal reads it when
-  the widget is *added* to a dashboard and stores it in that
-  dashboard's own config, so editing this file later doesn't resize
-  widgets that already exist. Remove and re-add the widget to apply a
-  new value.
+- **Height** — the panel is a fixed height in pixels; the map fills it
+  but doesn't stretch to the browser window, so on a large screen you
+  may see empty space below it.
+  - *Existing panels:* change the height in the Portal's **dashboard
+    settings** for that panel. No file edit or redeploy needed.
+  - *Default for new panels:* set `height` here. NetOps Portal reads it
+    only when the widget is *added* to a dashboard and then stores it
+    in that dashboard's own config, so editing this file doesn't resize
+    panels that already exist.
 - **Width** — not controllable from here. There's no `width` key (the
   Portal's own bundled App Views don't use one either); the panel
   simply fills whatever dashboard column it sits in. To make it
