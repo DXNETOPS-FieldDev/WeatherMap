@@ -25,6 +25,9 @@
 // <Tooltip> removed FAILED "hover tooltip names the device" (tooltip not shown), 8 of 9.
 // (2026-11-24) In a small browser window a popup opened under the map's top-right buttons and the Alarms-tab click
 // timed out, on a good build and on the deployed one alike. The script now sets a 1600x1000 viewport first.
+// (2026-12-16, Thresholds on dev) "WAN circuits listed" failed on the deployed build and a new one alike: dev holds
+// two devices named FlexVNF-002-Seattle and the check only queried the first. It now compares against every
+// device with that name: 19 of 19; with the shown list cut to one circuit it still FAILS.
 //
 // Every check prints how many items it looked at; a check that inspected nothing FAILS.
 // It changes nothing on the server. It ticks and unticks the Network-menu severities and puts
@@ -332,13 +335,20 @@ async (page) => {
           }
           const d = await get(`/pc/odata4/api/devices?$filter=${encodeURIComponent(`Name eq '${name.replace(/'/g, "''")}'`)}&$select=ID&$format=application/json`)
           if (id == null || !d?.length) return { error: true }
-          const m = await get(`/pc/odata4/api/interfaces?$filter=${encodeURIComponent(`groups/any(L1:L1/ID eq ${id}) and DeviceItemID eq ${d[0].ID}`)}&$select=Name&$top=1000&$format=application/json`)
-          return { names: (m ?? []).map((x) => x.Name).sort() }
+          // Every device with this name: a Portal can hold two (dev has two "FlexVNF-002-Seattle", 2026-12-16),
+          // and the popup shows the one on the map, which need not be the first match.
+          const perDevice = []
+          for (const dev of d) {
+            const m = await get(`/pc/odata4/api/interfaces?$filter=${encodeURIComponent(`groups/any(L1:L1/ID eq ${id}) and DeviceItemID eq ${dev.ID}`)}&$select=Name&$top=1000&$format=application/json`)
+            perDevice.push({ id: dev.ID, names: (m ?? []).map((x) => x.Name).sort() })
+          }
+          return { perDevice }
         }, { group: config.metrics.wanGroup, name })
         const shownNames = lines.map((l) => l.split(' ')[0]).sort()
-        const same = !indep.error && JSON.stringify(shownNames) === JSON.stringify(indep.names)
+        const match = indep.error ? null : indep.perDevice.find((p) => JSON.stringify(p.names) === JSON.stringify(shownNames))
+        const same = Boolean(match)
         record('WAN circuits listed = the group\'s members on a device that has them', same, lines.length,
-          `${name}: shown [${shownNames.join(', ')}], group members [${(indep.names ?? []).join(', ')}]`)
+          `${name}: shown [${shownNames.join(', ')}], group members ${(indep.perDevice ?? []).map((p) => `[${p.names.join(', ')}] (device ${p.id})`).join(' or ')}${match && indep.perDevice.length > 1 ? `; matched device ${match.id} of ${indep.perDevice.length} with this name` : ''}`)
         done = true
       }
       await clickEmptyMap()
