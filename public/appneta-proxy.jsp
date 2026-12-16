@@ -233,6 +233,7 @@
     String targetUrl = appnetaBase + path + "?" + qs;
 
     HttpURLConnection conn = null;
+    boolean streaming = false; // true once the response body has started
     try {
         URL url = new URL(targetUrl);
         conn = (HttpURLConnection) url.openConnection();
@@ -256,6 +257,7 @@
             ? conn.getInputStream() : conn.getErrorStream();
         if (src != null) {
             try (OutputStream clientOut = response.getOutputStream()) {
+                streaming = true;
                 byte[] buf = new byte[8192];
                 int n;
                 while ((n = src.read(buf)) != -1) clientOut.write(buf, 0, n);
@@ -264,9 +266,16 @@
             }
         }
     } catch (Exception e) {
-        response.setStatus(HttpServletResponse.SC_BAD_GATEWAY);
-        response.setContentType("text/plain");
-        response.getWriter().write("Proxy error: " + e.getMessage());
+        if (!streaming && !response.isCommitted()) {
+            response.setStatus(HttpServletResponse.SC_BAD_GATEWAY);
+            response.setContentType("text/plain");
+            response.getWriter().write("Proxy error: " + e.getMessage());
+        } else {
+            // The body had already started, usually because the browser left
+            // mid-response (a page reload or close). Nothing more can be sent,
+            // and calling getWriter() now would throw and log a stack trace.
+            application.log("appneta-proxy: response ended early: " + e);
+        }
     } finally {
         if (conn != null) conn.disconnect();
     }
