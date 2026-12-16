@@ -428,11 +428,23 @@ App View's display name/height in the portal picker.
   but doesn't stretch to the browser window, so on a large screen you
   may see empty space below it.
   - *Existing panels:* change the height in the Portal's **dashboard
-    settings** for that panel. No file edit or redeploy needed.
+    settings** for that panel: the panel's gear icon → **Edit...** →
+    **Height**, then **Save**. No file edit or redeploy needed.
+    **Apply Changes** in the same window decides who gets the new
+    height:
+    - **My User Account** (the default) — only you, in every session.
+    - **Current Session** — only you, until you log out.
+    - **For All Tenant Users** — everyone who opens that dashboard. Use
+      this for shared or NOC dashboards; a wall screen logged in as
+      another user won't see a height saved under your account.
   - *Default for new panels:* set `height` here. NetOps Portal reads it
     only when the widget is *added* to a dashboard and then stores it
     in that dashboard's own config, so editing this file doesn't resize
     panels that already exist.
+- **Full screen** — for a wall screen or a bigger map, use the panel's
+  gear icon → **Generate URL...**. It gives a link that opens WeatherMap
+  on a page of its own, keeping the height set for that panel on the
+  dashboard.
 - **Width** — not controllable from here. There's no `width` key (the
   Portal's own bundled App Views don't use one either); the panel
   simply fills whatever dashboard column it sits in. To make it

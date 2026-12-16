@@ -541,6 +541,14 @@ value you must change before going live.
    dropdown → save.
 3. The map should auto-zoom to fit your group's devices.
 
+**Map too short, or want it full screen?** The panel's height is a
+Portal setting: the panel's gear icon → **Edit...** → **Height**. To
+change it for everyone (for example on a NOC screen), set **Apply
+Changes** to **For All Tenant Users**. For a wall screen, the gear
+icon's **Generate URL...** opens WeatherMap on a page of its own. See
+*Sizing the App View panel* under
+[Reference: other files you can tweak](docs/BACKEND_CONFIGURATION.md#reference-other-files-you-can-tweak).
+
 **Smoke test before wiring up real credentials:** append `?debug=1` to
 the App View's URL to render sample devices across the US without
 hitting Spectrum, PC OData, or AppNeta at all. If you see a populated
