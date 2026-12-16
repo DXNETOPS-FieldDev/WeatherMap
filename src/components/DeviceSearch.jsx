@@ -46,12 +46,17 @@ export default function DeviceSearch({ devices, markers, clusterRef }) {
     const marker = markers.current.get(markerKey(device))
     if (!marker) return
     const cluster = clusterRef.current
-    if (cluster && cluster.hasLayer(marker)) {
-      cluster.zoomToShowLayer(marker, () => marker.openPopup())
-    } else {
-      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 10))
-      marker.openPopup()
-    }
+    // Open on the next tick. Opened straight from the click, the popup closed again within
+    // ~0.2 s: the same click goes on to reach the map, which closes popups on a click
+    // (measured on dev 2026-12-16; Enter, which has no click, kept it open).
+    setTimeout(() => {
+      if (cluster && cluster.hasLayer(marker)) {
+        cluster.zoomToShowLayer(marker, () => marker.openPopup())
+      } else {
+        map.setView(marker.getLatLng(), Math.max(map.getZoom(), 10))
+        marker.openPopup()
+      }
+    }, 0)
   }
 
   if (!container) return null
