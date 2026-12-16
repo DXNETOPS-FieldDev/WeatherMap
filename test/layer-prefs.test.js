@@ -124,3 +124,19 @@ test('Reset after the move does not bring the old choices back', () => {
   clearStoredLayers(s, KEY)
   assert.deepEqual(loadStoredLayers(s, KEY), {})
 })
+
+test('Wildfires is a remembered layer: off by default, settable in config, saved per browser', () => {
+  assert.equal(BUILT_IN_DEFAULTS.wildfires, false)
+  assert.equal(resolveInitialLayers({ wildfires: true }, {}).wildfires, true)
+  assert.equal(resolveInitialLayers({ wildfires: true }, { wildfires: false }).wildfires, false)
+  const s = fakeStorage()
+  saveStoredLayers({ wildfires: true }, s, KEY)
+  assert.deepEqual(loadStoredLayers(s, KEY), { wildfires: true })
+})
+
+test('the shipped runtime-config.json lists every layer key in defaultLayers', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const { LAYER_KEYS } = await import('../src/lib/layerPrefs.js')
+  const cfg = JSON.parse(await readFile(new URL('../public/runtime-config.json', import.meta.url), 'utf8'))
+  assert.deepEqual(Object.keys(cfg.defaultLayers).sort(), [...LAYER_KEYS].sort())
+})

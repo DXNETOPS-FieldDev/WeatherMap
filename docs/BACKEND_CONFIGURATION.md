@@ -581,6 +581,7 @@ point of remembering them.
 | `clouds` | Env | Clouds |
 | `radar` | Env | Weather Radar |
 | `outages` | Env | Power Outages |
+| `wildfires` | Env | Wildfires (only when `runtime-config.json` has a `wildfires` section) |
 | `devices` | Network | Devices |
 | `tunnels` | Network | SD-WAN Tunnels |
 | `appneta` | Network | AppNeta MPs |

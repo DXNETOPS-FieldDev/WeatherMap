@@ -48,6 +48,7 @@ export const ENV_LAYER_LABELS = {
   clouds: 'Clouds',
   radar: 'Weather Radar',
   outages: 'Power Outages',
+  wildfires: 'Wildfires',
 }
 
 export const LAYER_KEYS = [
@@ -69,6 +70,7 @@ export const BUILT_IN_DEFAULTS = {
   clouds: false,
   radar: true,
   outages: false,
+  wildfires: false,
   devices: true,
   tunnels: false,
   appneta: false,

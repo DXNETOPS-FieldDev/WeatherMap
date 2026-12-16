@@ -59,6 +59,7 @@
     "clouds": false,
     "radar": true,
     "outages": false,
+    "wildfires": false,
     "devices": true,
     "tunnels": false,
     "appneta": false,

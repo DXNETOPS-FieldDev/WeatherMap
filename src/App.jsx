@@ -322,7 +322,7 @@ export default function App() {
 
   // Wildfires (NIFC, CWFIS) — same pattern as power outages: independent of devices, non-fatal on failure,
   // refreshed on an interval. Off entirely when runtime-config has no `wildfires` section.
-  const wildfireRefreshMs = config.wildfires?.refreshIntervalMs ?? 900000
+  const wildfireRefreshMs = refreshIntervalMs(config.wildfires?.refreshIntervalMs, 900000)
   useEffect(() => {
     if (!config.wildfires) return
     let cancelled = false
@@ -332,8 +332,8 @@ export default function App() {
         .catch((e) => console.warn('Wildfire fetch failed:', e.message))
     }
     load()
-    const timer = setInterval(load, wildfireRefreshMs)
-    return () => { cancelled = true; clearInterval(timer) }
+    const timer = wildfireRefreshMs ? setInterval(load, wildfireRefreshMs) : null
+    return () => { cancelled = true; if (timer) clearInterval(timer) }
   }, [config.wildfires, wildfireRefreshMs])
 
   // NCM configuration compliance — optional and independent of devices.
@@ -820,7 +820,7 @@ export default function App() {
             <PowerOutageLayer outages={outages} />
           </Overlay>
           {config.wildfires && (
-            <Overlay name={wildfiresLabel}>
+            <Overlay checked={initialLayers.wildfires} name={wildfiresLabel}>
               <WildfireLayer fires={wildfires} />
             </Overlay>
           )}
