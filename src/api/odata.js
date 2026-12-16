@@ -1,10 +1,13 @@
 import Papa from 'papaparse'
 import { getConfig } from '../lib/config.js'
 import { gatewayFilter } from '../lib/gateways.js'
+import { targetRecordsByName } from '../lib/appnetaTargets.js'
 
 /**
  * Fetch device inventory + average CPU utilization for the dashboard's
- * group context and time range. Returns an array of normalized device objects.
+ * group context and time range. Returns { devices, appnetaRecords }: the normalized device objects, and
+ * the AppNeta records (path targets, monitoring points) from the same response by name, which the AppNeta
+ * target popup links to even when they are hidden from the device markers.
  *
  * In debug mode, loads /sample-devices.csv from the public/ folder instead
  * of hitting the OData API. Useful for development without portal access.
@@ -26,9 +29,12 @@ export async function fetchDevices({ id, startTime, endTime, debug }) {
     throw new Error(`Devices query failed: HTTP ${response.status}`)
   }
   const text = await response.text()
-  const devices = parseDevicesCsv(text)
-  if (debug) return devices
-  return fillComponentMetrics(devices, { startTime, endTime }, { resolution: getConfig().odata.resolution })
+  const { devices, appnetaRecords } = parseDevicesCsv(text)
+  if (debug) return { devices, appnetaRecords }
+  const window = { startTime, endTime }
+  const { resolution } = getConfig().odata
+  const withCpu = await fillComponentMetrics(devices, window, { resolution })
+  return { devices: await fillAvailability(withCpu, window, { resolution }), appnetaRecords }
 }
 
 // Some devices report CPU and memory only per component — one row per CPU in cpumfs, one per memory pool in
@@ -41,11 +47,11 @@ const COMPONENT_FAMILIES = [
   { set: 'memorymfs', field: 'memory' },
 ]
 
-export function componentMetricsQuery(set, ids, { startTime, endTime }, resolution) {
+export function componentMetricsQuery(set, ids, { startTime, endTime }, resolution, field = 'im_Utilization') {
   return (
     `/pc/odata4/api/${set}` +
     `?$filter=${encodeURIComponent(`DeviceItemID in (${ids.join(',')})`)}` +
-    `&$apply=${encodeURIComponent('groupby((DeviceItemID),aggregate(im_Utilization with average as Value))')}` +
+    `&$apply=${encodeURIComponent(`groupby((DeviceItemID),aggregate(${field} with average as Value))`)}` +
     `&starttime=${startTime}` +
     `&endtime=${endTime}` +
     `&resolution=${resolution}` +
@@ -90,6 +96,38 @@ export async function fillComponentMetrics(devices, window, { fetchImpl = fetch,
   })
 }
 
+/**
+ * The Metrics tab's "is it up?" line: each device's `availability` becomes `{ value, kind }`, the average
+ * of im_Availability over the window (kind "availability"), or, for devices with none, of im_Reachability
+ * (kind "reachability"), or null when PC reports neither. A device that is down has no availability at
+ * all — PC shows it NOT REACHABLE — and reachability 0 %, so the fallback is what reports "down".
+ * A failing query is logged and only leaves its own figure out.
+ */
+export async function fillAvailability(devices, window, { fetchImpl = fetch, resolution, log = console, batchSize = 40 } = {}) {
+  const ids = devices.map((d) => d.id).filter((id) => id != null)
+  if (ids.length === 0) return devices
+  const averages = async (set, field, wanted) => {
+    const out = new Map()
+    try {
+      for (let i = 0; i < wanted.length; i += batchSize) {
+        const response = await fetchImpl(componentMetricsQuery(set, wanted.slice(i, i + batchSize), window, resolution, field))
+        if (!response.ok) throw new Error(`${set} query failed: HTTP ${response.status}`)
+        for (const [id, v] of parseComponentMetrics(await response.json())) out.set(id, v)
+      }
+    } catch (e) {
+      log.warn(`Availability: ${e.message}`)
+    }
+    return out
+  }
+  const availability = await averages('availabilitymfs', 'im_Availability', ids)
+  const reachability = await averages('reachabilitymfs', 'im_Reachability', ids.filter((id) => !availability.has(id)))
+  return devices.map((d) => {
+    if (availability.has(d.id)) return { ...d, availability: { value: availability.get(d.id), kind: 'availability' } }
+    if (reachability.has(d.id)) return { ...d, availability: { value: reachability.get(d.id), kind: 'reachability' } }
+    return { ...d, availability: null }
+  })
+}
+
 function buildDevicesQuery({ id, startTime, endTime }) {
   return devicesUrl(`(Latitude ne null) and (groups/any(L1:L1/ID eq ${id}))`, { startTime, endTime })
 }
@@ -129,13 +167,12 @@ function devicesUrl(filter, { startTime, endTime }) {
   const { topLimit, resolution } = getConfig().odata
   return (
     '/pc/odata4/api/devices' +
-    '?$select=GlobalID,ID,Name,PrimaryIPAddress,Location,Longitude,Latitude' +
+    '?$select=GlobalID,ID,Name,PrimaryIPAddress,Location,Longitude,Latitude,SupportedProtocols,PolledItemCount' +
     `&$filter=${filter}` +
     '&$expand=cpuandmemorymfs($apply=groupby((DeviceItemID),' +
       'aggregate(' +
         'im_CPUUtilization with average as Value,' +
-        'im_MemoryUtilization with average as Value1,' +
-        'im_DiskPercentUsed with average as Value2' +
+        'im_MemoryUtilization with average as Value1' +
       ')))' +
     `&starttime=${startTime}` +
     `&endtime=${endTime}` +
@@ -156,17 +193,22 @@ function parseDevicesCsv(text, { explicit = false } = {}) {
   if (explicit) return data.map(normalizeDevice)
 
   const { includeAppNeta, includeSdwanControllers } = getConfig()
-  return data
-    .map(normalizeDevice)
-    .filter((d) => isRenderable(d))
+  const all = data.map(normalizeDevice).filter((d) => isRenderable(d))
+  const devices = all
     .filter((d) => includeAppNeta || !isAppNetaDevice(d))
     .filter((d) => includeSdwanControllers || !isSdwanController(d))
+  return { devices, appnetaRecords: targetRecordsByName(all) }
 }
 
 // AppNeta Monitoring Points (e.g. "dev-vk35-Miami-AppNeta") are synthetic
 // probes, not real network devices — excluded by default via the
-// `includeAppNeta` runtime-config flag.
-function isAppNetaDevice(device) {
+// `includeAppNeta` runtime-config flag. So are AppNeta path targets (an ISP
+// hop, a web site): PC lists them as devices too, with no IP address, no
+// protocols and nothing polled, whatever they are named. The AppNeta MPs
+// overlay draws them as targets when it is on.
+export function isAppNetaDevice(device) {
+  if (!device) return false
+  if (!device.ip && device.protocols === '' && device.polledItems === 0) return true
   if (!device.name) return false
   const n = device.name.toLowerCase()
   return n.includes('vk35') || n.includes('appneta')
@@ -186,7 +228,7 @@ function isSdwanController(device) {
   )
 }
 
-function normalizeDevice(row) {
+export function normalizeDevice(row) {
   return {
     id: row.ID,
     globalId: row.GlobalID,
@@ -197,7 +239,9 @@ function normalizeDevice(row) {
     longitude: Number(row.Longitude),
     cpu: numOrNull(row['cpuandmemorymfs/Value']),
     memory: numOrNull(row['cpuandmemorymfs/Value1']),
-    disk: numOrNull(row['cpuandmemorymfs/Value2']),
+    // '' when PC sent the column empty; undefined when the column wasn't asked for.
+    protocols: 'SupportedProtocols' in row ? (row.SupportedProtocols == null ? '' : String(row.SupportedProtocols)) : undefined,
+    polledItems: numOrNull(row.PolledItemCount),
   }
 }
 

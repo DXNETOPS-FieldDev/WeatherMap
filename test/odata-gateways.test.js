@@ -17,7 +17,7 @@ const CONFIG = { odata: { topLimit: 500, resolution: 'RATE' }, includeAppNeta: f
 const GROUP_FILTER = '(Latitude ne null) and (groups/any(L1:L1/ID eq 14339))'
 
 // Captured from v1.1.0: fetchDevices({ id: 14339, startTime: 100, endTime: 200 }).
-const GOLDEN_GROUP_URL = '/pc/odata4/api/devices?$select=GlobalID,ID,Name,PrimaryIPAddress,Location,Longitude,Latitude&$filter=(Latitude ne null) and (groups/any(L1:L1/ID eq 14339))&$expand=cpuandmemorymfs($apply=groupby((DeviceItemID),aggregate(im_CPUUtilization with average as Value,im_MemoryUtilization with average as Value1,im_DiskPercentUsed with average as Value2)))&starttime=100&endtime=200&resolution=RATE&$format=text/csv&$top=500'
+const GOLDEN_GROUP_URL = '/pc/odata4/api/devices?$select=GlobalID,ID,Name,PrimaryIPAddress,Location,Longitude,Latitude,SupportedProtocols,PolledItemCount&$filter=(Latitude ne null) and (groups/any(L1:L1/ID eq 14339))&$expand=cpuandmemorymfs($apply=groupby((DeviceItemID),aggregate(im_CPUUtilization with average as Value,im_MemoryUtilization with average as Value1)))&starttime=100&endtime=200&resolution=RATE&$format=text/csv&$top=500'
 
 const HEADER = '"GlobalID","ID","Name","PrimaryIPAddress","Location","Longitude","Latitude"'
 const csv = (...rows) => [HEADER, ...rows.map((r) => r.map((v) => (typeof v === 'string' ? `"${v}"` : (v ?? ''))).join(','))].join('\n')
@@ -110,7 +110,7 @@ describe('fetchGatewayDevices', () => {
 
     // The contrast that makes this a rule: the group's own query drops all four.
     stub(body)
-    assert.deepEqual(await fetchDevices({ id: 14339, ...T }), [])
+    assert.deepEqual((await fetchDevices({ id: 14339, ...T })).devices, [])
   })
 
   test('a device with no coordinates is still returned, so it can be reported', async () => {

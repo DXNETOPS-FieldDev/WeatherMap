@@ -1,9 +1,10 @@
 import { useCallback, useMemo } from 'react'
-import { Marker } from 'react-leaflet'
+import { Marker, Tooltip } from 'react-leaflet'
 import L from 'leaflet'
 import { topDeviceSeverity, topComponentSeverity } from '../api/spectrum.js'
 import TabbedPopup from './TabbedPopup.jsx'
 import { markerKey } from '../lib/device-search.js'
+import { deviceTooltipLines } from '../lib/deviceTooltip.js'
 
 // Marker dot color follows the device's own alarm severity. A small corner
 // badge is added when the device has *component* (interface) alarms — same
@@ -25,10 +26,6 @@ const iconCache = new Map()
 function getIcon(color, severity, badgeColor, badgeSeverity, ncmNonCompliant, gateway) {
   const key = `${color}|${severity}|${badgeColor || ''}|${badgeSeverity || ''}|${ncmNonCompliant ? 'ncm' : ''}|${gateway ? 'gw' : ''}`
   if (!iconCache.has(key)) {
-    const titles = [
-      gateway && 'Gateway — shown for its SD-WAN tunnels',
-      ncmNonCompliant && 'Configuration non-compliant (NCM)',
-    ].filter(Boolean)
     const classes = ['device-marker-dot', ncmNonCompliant && 'ncm-noncompliant', gateway && 'gateway']
       .filter(Boolean)
       .join(' ')
@@ -42,8 +39,7 @@ function getIcon(color, severity, badgeColor, badgeSeverity, ncmNonCompliant, ga
         className: 'device-marker',
         html:
           `<div class="${classes}" ` +
-          `style="background:${color}" data-severity="${severity}"` +
-          `${titles.length ? ` title="${titles.join(' · ')}"` : ''}>${badge}</div>`,
+          `style="background:${color}" data-severity="${severity}">${badge}</div>`,
         iconSize: [18, 18],
         iconAnchor: [9, 9],
         popupAnchor: [0, -9],
@@ -85,6 +81,13 @@ export default function DeviceMarker({ device, weatherApiKey, registerMarker }) 
     // A gateway square goes under cluster bubbles and device markers at the same spot, so they stay clickable
     // (seen 2026-11-24: a gateway over a "3" bubble made the bubble impossible to open).
     <Marker ref={markerRef} position={position} icon={icon} zIndexOffset={device.gateway ? -1000 : 0}>
+      {/* Hover: who this is, without opening the popup. The dot's old title attribute (NCM, gateway notes)
+          moved here so the browser doesn't show a second tooltip on top. */}
+      <Tooltip direction="top" offset={[0, -10]} className="device-tooltip">
+        {[...deviceTooltipLines(device), ...(device.gateway ? ['Gateway — shown for its SD-WAN tunnels'] : [])].map((line, i) => (
+          <div key={i} className={i === 0 ? 'device-tooltip-name' : undefined}>{line}</div>
+        ))}
+      </Tooltip>
       <TabbedPopup device={device} apiKey={weatherApiKey} />
     </Marker>
   )

@@ -449,15 +449,25 @@ If the `<EntityType Name="sdntunnel">` block has no
 `NavigationProperty` whose name ends in `mfs`, tunnel metric coloring
 won't be available on that version.
 
-**Device CPU / memory / disk depend on those metrics being polled.**
-These come from the `cpuandmemorymfs` expansion on the devices query.
-Devices that aren't polled for the `im_CPUUtilization`,
-`im_MemoryUtilization`, and `im_DiskPercentUsed` families — AppNeta
-Monitoring Points and general-purpose endpoints, for example — return
-empty values there, and the popup's Metrics tab shows nothing. This is
-an inventory/polling condition in Performance Center, not a WeatherMap
-setting. Devices still render on the map regardless (position comes
-from lat/long, color from alarm severity).
+**Device CPU, memory and availability depend on those metrics being polled.**
+CPU and memory come from the device-level `cpuandmemorymfs` family on the
+devices query, or, for devices that report them per component, from
+`cpumfs` (per CPU) and `memorymfs` (per memory pool), averaged across the
+device's CPUs or pools as Performance Center's own gauges do. The
+Availability line comes from `availabilitymfs`; a device with no
+availability (one that is down has none) shows `reachabilitymfs` instead,
+labelled "Reachability". A device polled for none of these shows "not
+available". This is an inventory/polling condition in Performance Center,
+not a WeatherMap setting. Devices still render on the map regardless
+(position comes from lat/long, color from alarm severity).
+
+**AppNeta path targets are left out of the Devices layer.** Performance
+Center lists them as devices (no IP address, no protocols, nothing
+polled). With `includeAppNeta` off (the default) they are hidden along
+with the AppNeta monitoring points; the AppNeta MPs overlay still shows
+them as targets. Clicking a target globe lists each target, linked to its
+Performance Center page, and under it each path that ends there, linked to
+that path's Network Path page.
 
 ---
 
@@ -478,11 +488,27 @@ Controls the iframe URL the portal navigates to (`{ItemIdDA}`,
 App View's display name/height in the portal picker.
 
 **Sizing the App View panel:**
-- **Height** — set `height` here (pixels). NetOps Portal reads it when
-  the widget is *added* to a dashboard and stores it in that
-  dashboard's own config, so editing this file later doesn't resize
-  widgets that already exist. Remove and re-add the widget to apply a
-  new value.
+- **Height** — the panel is a fixed height in pixels; the map fills it
+  but doesn't stretch to the browser window, so on a large screen you
+  may see empty space below it.
+  - *Existing panels:* change the height in the Portal's **dashboard
+    settings** for that panel: the panel's gear icon → **Edit...** →
+    **Height**, then **Save**. No file edit or redeploy needed.
+    **Apply Changes** in the same window decides who gets the new
+    height:
+    - **My User Account** (the default) — only you, in every session.
+    - **Current Session** — only you, until you log out.
+    - **For All Tenant Users** — everyone who opens that dashboard. Use
+      this for shared or NOC dashboards; a wall screen logged in as
+      another user won't see a height saved under your account.
+  - *Default for new panels:* set `height` here. NetOps Portal reads it
+    only when the widget is *added* to a dashboard and then stores it
+    in that dashboard's own config, so editing this file doesn't resize
+    panels that already exist.
+- **Full screen** — for a wall screen or a bigger map, use the panel's
+  gear icon → **Generate URL...**. It gives a link that opens WeatherMap
+  on a page of its own, keeping the height set for that panel on the
+  dashboard.
 - **Width** — not controllable from here. There's no `width` key (the
   Portal's own bundled App Views don't use one either); the panel
   simply fills whatever dashboard column it sits in. To make it
@@ -494,7 +520,14 @@ App View's display name/height in the portal picker.
 Fetched by the App View at startup. Change a value, save, hard-refresh
 the iframe — no build needed.
 
-**Set this to switch a feature on:**
+**Set these to switch a feature on:**
+- **`owmApiKey`** — ships empty (`""`), which hides the Precipitation,
+  Temperature, Wind and Clouds layers and the popup's Weather tab.
+  Paste your own free OpenWeatherMap key to switch them on — `setup.sh`
+  asks for it, and the README explains
+  [how to get one](../README.md#getting-an-openweathermap-api-key).
+  (Releases up to v1.1.5 shipped a shared key here. If you're upgrading
+  and never replaced it, those layers disappear until you add yours.)
 - **`triageViewPageId`** — ships as `null`, which hides the
   "Investigate in Triage View" links. Set it to your own Performance
   Center's Triage View page id to enable them; find it by opening
@@ -505,16 +538,15 @@ the iframe — no build needed.
   exist on your Portal. If you're upgrading, check this value.)
 
 **Worth checking before going live:**
-- **`owmApiKey`** — ships with a shared testing key. Get your own free
-  key at https://openweathermap.org/api so weather features aren't
-  subject to someone else's rate limit.
 - **`odata.topLimit`** — ships at `500`. If your target group has more
   devices than this, they'll be silently truncated. Check your device
   count and raise this if needed.
 
 | Key | Purpose |
 |---|---|
-| `owmApiKey` | OpenWeatherMap API key for weather overlays and the popup's Weather tab. *Worth checking before going live — see above.* |
+| `owmApiKey` | Your OpenWeatherMap API key, for the Precipitation / Temperature / Wind / Clouds layers and the popup's Weather tab. Empty hides them. *See above.* |
+| `devices.refreshIntervalMs` | How often the device list (and CPU / memory / availability) is reloaded in the background. Default 5 minutes. |
+| `alarms.refreshIntervalMs` | How often alarms (marker colors) are reloaded in the background. Default 1 minute. Each refresh is a single Spectrum request; the per-device lookups behind it are redone only with the device list. |
 | `mapDefaults.center` / `.zoom` | Initial map view before devices load. Defaults to the continental US. |
 | `clusterRadius` | Pixel radius for marker clustering. Lower = clusters break apart sooner as you zoom in. |
 | `odata.topLimit` | Maximum devices returned per OData query. *Worth checking before going live — see above.* |
@@ -526,6 +558,114 @@ the iframe — no build needed.
 | `ncm.refreshIntervalMs` | How often compliance is reloaded. Default 15 minutes; compliance changes when NCM audits, not minute to minute. |
 | `ncm.lookbackDays` | How far back to look for the audit event that lists a device's failed policies. Default 365. |
 | `gateways.devices` | Devices outside the dashboard's group to draw with their tunnels: names (exact, case-sensitive) or numeric device IDs. Empty by default. See [Gateways](#gateways-devices-outside-the-group-optional). |
+| `tunnels.refreshIntervalMs`, `appnetaPaths.refreshIntervalMs`, `rainviewer.refreshIntervalMs`, `powerOutages.refreshIntervalMs` | How often SD-WAN tunnels (default 1 minute), AppNeta paths (1 minute), radar frames (10 minutes) and power outages (10 minutes) reload. |
+| `defaultLayers` | Which map layers are switched on for someone opening WeatherMap for the first time. See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers) below. |
+| `showAppNetaPaths` | Whether the **AppNeta MPs** layer is offered in the Network menu at all. `false` removes the checkbox (and `defaultLayers.appneta` is then ignored). |
+| `includeAppNeta` | Whether AppNeta Monitoring Points and path targets also appear as ordinary pins in the **Devices** layer. Leave `false`: they aren't real network devices, and the AppNeta MPs layer already draws them. |
+
+**About the refresh intervals.** They keep WeatherMap current without
+reloading the page, so a NOC screen doesn't need Portal auto-refresh.
+Each device refresh also moves the metrics window forward: if the
+dashboard's time range ends at about the time the map loaded (a "last
+hour"-style range), CPU, memory and availability are fetched for the
+same length of time ending *now*. A fixed range in the past stays as it
+is. Values are in milliseconds
+(`60000` = one minute). `0` turns that refresh off — the data loads
+once per page load. Anything under 10 seconds is treated as 10 seconds,
+so a slip like `60` (meant as seconds) can't flood Performance Center
+or Spectrum with requests. A missing value uses the default.
+
+### Choosing which layers start on (`defaultLayers`)
+
+**What it is.** A list of every map layer with `true` (on) or `false`
+(off). It decides which checkboxes in the **Env** and **Network** menus
+are ticked when someone opens WeatherMap for the first time.
+
+**Why it exists.** Different teams care about different layers. A
+team that lives in SD-WAN wants tunnels on from the start; a team
+watching storm season wants radar and power outages. `defaultLayers`
+lets you pick the starting point for everyone in one place, without a
+rebuild.
+
+**How it fits with what users click.** WeatherMap decides each layer's
+starting state from three sources. Each one overrides the one before
+it:
+
+1. **Built-in defaults** — Weather Radar and Devices on, everything else
+   off. This applies if `defaultLayers` is missing (for example, if you
+   restored a `runtime-config.json` from an older release). Releases
+   before v1.1.6 started with Precipitation instead of radar; radar is
+   free and needs no key, Precipitation needs an OpenWeatherMap key.
+2. **`defaultLayers` in `runtime-config.json`** — your choice for
+   everyone.
+3. **The user's own choices** — saved in their browser (local storage)
+   whenever they tick or untick a layer. These are personal and stay on
+   that browser.
+
+So `defaultLayers` is what a **new** user sees, and what anyone sees
+after clicking **Reset to defaults** in a layer menu. It doesn't
+override layers a user has already chosen — that would defeat the
+point of remembering them.
+
+**How to change it.**
+
+1. On the Portal server, open `runtime-config.json` in the deployed
+   folder (`<PC_HOME>/PC/webapps/pc/apps/user/WeatherMap/`).
+2. Set the layers you want on to `true` and the rest to `false`.
+3. Save, and check the file is still valid JSON — one stray comma and
+   the map won't load (the banner says *Failed to load
+   runtime-config.json*):
+   ```bash
+   python3 -m json.tool runtime-config.json > /dev/null && echo OK
+   ```
+4. Refresh the map. No rebuild or restart is needed: the browser fetches
+   this file fresh on every page load.
+5. To see the result as a new user would, open a private/incognito
+   window, or click **Reset to defaults** in either layer menu. Your own
+   saved choices otherwise take priority.
+
+**The keys**, and the menu label each one controls:
+
+| Key | Menu | Layer |
+|---|---|---|
+| `precipitation` | Env | Precipitation |
+| `temperature` | Env | Temperature |
+| `wind` | Env | Wind |
+| `clouds` | Env | Clouds |
+| `radar` | Env | Weather Radar |
+| `outages` | Env | Power Outages |
+| `devices` | Network | Devices |
+| `tunnels` | Network | SD-WAN Tunnels |
+| `appneta` | Network | AppNeta MPs |
+| `ncmFilter` | Network | Non-Compliant Devices |
+
+**Rules to know:**
+- **Only `true` and `false` count.** A misspelled key, or a value like
+  `"yes"` or `1`, is ignored and that layer keeps its built-in default.
+  This keeps a typo from breaking the map — but it also means a typo
+  fails quietly, so double-check spelling if a layer doesn't change.
+- **`tunnels` and `ncmFilter` switch `devices` on too.** Tunnels are
+  drawn between device pins, and Non-Compliant Devices is a filter on
+  the Devices layer, so neither makes sense with Devices off.
+- **`precipitation`, `temperature`, `wind` and `clouds` need an
+  `owmApiKey`.** Without a key those four layers aren't in the menu at
+  all, so setting them to `true` has no effect.
+- **`appneta` needs `showAppNetaPaths: true`.** If the AppNeta MPs
+  layer isn't offered at all, it can't start on.
+- **`ncmFilter` only appears once NCM is configured** (see
+  [`ncm-proxy.properties`](#ncm-proxyproperties--ncm-configuration-compliance-optional)).
+  Until then the setting has no effect.
+- **Upgrading replaces this file.** Back up your `defaultLayers` block
+  before uploading a new release, and re-apply it afterwards — see
+  *Upgrading an existing install* in the README.
+
+> **Not the same as `includeAppNeta` or `showAppNetaPaths`.** All three
+> mention AppNeta, but they answer different questions.
+> `showAppNetaPaths` decides whether the AppNeta MPs checkbox exists.
+> `defaultLayers.appneta` decides whether that checkbox starts ticked.
+> `includeAppNeta` decides whether AppNeta probes are *also* mixed into
+> the Devices layer as if they were network devices — normally you want
+> that `false`.
 
 ---
 
@@ -624,7 +764,7 @@ this Performance Center version doesn't expose the tunnel metrics
 navigation property. Expected behavior, with a banner explaining it;
 see [Known limitations by Performance Center version](#known-limitations-by-performance-center-version).
 
-**Popup Metrics tab empty (no CPU / memory / disk)** — those metrics
+**Popup Metrics tab empty (no CPU / memory / availability)** — those metrics
 aren't being polled for that device. See
 [Known limitations by Performance Center version](#known-limitations-by-performance-center-version).
 
@@ -701,11 +841,29 @@ empty.
 `triageViewPageId` in `runtime-config.json` is null. Set it to the
 Triage View page id for your environment.
 
-**Weather overlay tiles don't display** — `https://tile.openweathermap.org`
+**No Precipitation, Temperature, Wind or Clouds in the Env menu** — no
+OpenWeatherMap key is set: `owmApiKey` in `runtime-config.json` is
+empty. That's how WeatherMap ships. Run `bash setup.sh` and paste your
+key, or edit the file, then refresh. Getting a key is covered in the
+README under
+[Getting an OpenWeatherMap API key](../README.md#getting-an-openweathermap-api-key).
+Weather Radar works without one.
+
+**Radar looks blurry when zoomed in close** — expected. RainViewer's
+free radar stops at a fixed level of detail (its zoom level 7 — about
+a US state filling the screen). Zoom in further and WeatherMap stretches the most
+detailed radar it has rather than showing RainViewer's grey "Zoom Level
+Not Supported" squares.
+
+**Weather overlay tiles don't display** — if the layer isn't in the
+menu at all, see the entry above. If a new key was just added, allow a
+couple of hours for OpenWeatherMap to activate it. Otherwise
+`https://tile.openweathermap.org`
 isn't in CSP `img-src`.
 
 **Weather tab says "Couldn't load weather"** — either the OWM API key
-in `runtime-config.json` is bad (rotate it), or the portal's CSP isn't
+in `runtime-config.json` is bad or not yet active (new keys take a
+couple of hours; otherwise rotate it), or the portal's CSP isn't
 whitelisting OpenWeatherMap. Check the browser console for a CSP
 `connect-src` violation on `https://api.openweathermap.org`.
 
@@ -718,6 +876,57 @@ may be real, not a bug.
 
 **Gray box instead of a map** — CSP is blocking OSM tiles. Confirm
 `https://*.tile.openstreetmap.org` is in the portal's `img-src`.
+
+**Changed `defaultLayers` but the map still shows the old layers** —
+your browser has saved layer choices from earlier clicks, and those
+take priority over `defaultLayers` by design. Click **Reset to
+defaults** at the bottom of either layer menu, or open a
+private/incognito window, to see the new defaults. If a layer still
+doesn't change, check the key's spelling and that the value is a bare
+`true` / `false` (not `"true"` in quotes); anything else is ignored.
+See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers).
+
+**Layer choices aren't remembered between visits** — the browser isn't
+keeping WeatherMap's saved settings. Common causes: a private/incognito
+window (everything is discarded when it closes), a browser policy that
+clears site data on exit, or a policy that blocks site storage
+altogether. WeatherMap still works in these cases — it just starts from
+`defaultLayers` every time. To check, open DevTools → **Application**
+(Chrome/Edge) or **Storage** (Firefox) → **Local Storage** → your
+Portal's address, tick a layer, and look for a key starting
+`weathermap.layers.v1:`. It's followed by the app's folder and group ID
+(for example `weathermap.layers.v1:/pc/apps/user/WeatherMap/:7232`), so
+each install and each group's dashboard has its own.
+
+**Weather tab says "Current weather isn't set up on this Portal"** — no
+OpenWeatherMap key is set. See *No Precipitation, Temperature, Wind or
+Clouds in the Env menu* above.
+
+**CPU / memory / availability don't change between reloads** — check
+the dashboard's time range. WeatherMap only moves the window forward
+when the range ends at about the time the map loaded, such as "last
+hour". A range that ended earlier is treated as a fixed historical view
+and its numbers stay the same by design.
+
+**The banner turns amber or red ("Alarms not updated since 5:24 PM")** —
+a background refresh is failing, and the map is showing the last data it
+got. Amber means WeatherMap is still retrying; red means that data hasn't
+updated for three of its refresh intervals, and at least 5 minutes (with
+the default intervals: alarms 5 minutes, devices 15). Reload the page first. On a NOC screen with Portal auto-refresh
+off, the usual cause is an expired Portal session: the Spectrum proxy then
+answers HTTP 404. If a reload doesn't clear it, check the browser's
+DevTools console for "Alarm refresh failed" or "Device refresh failed" and
+the backend it names. A refresh that comes back with no devices after the
+map already showed some is treated the same way, so a bad answer can't
+empty the map. Normally the banner shows the time of the last alarm
+update, e.g. "67 devices · updated 5:24 PM".
+
+**Map doesn't update unless the page is reloaded** — check the refresh
+intervals in `runtime-config.json` (`alarms.refreshIntervalMs`,
+`devices.refreshIntervalMs`) aren't `0`. If a background refresh fails,
+WeatherMap keeps the last good data on screen and logs a warning in the
+browser console (*Alarm refresh failed* / *Device refresh failed*);
+the next refresh tries again.
 
 **Old version showing after redeploy** — the browser caches the
 iframe's JS bundle. Hard refresh (Ctrl+Shift+R) or use an incognito

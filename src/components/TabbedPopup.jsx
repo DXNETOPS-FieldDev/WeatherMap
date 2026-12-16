@@ -39,7 +39,8 @@ export default function TabbedPopup({ device, apiKey }) {
       : null
 
   useEffect(() => {
-    if (activeTab !== 'weather' || weather || weatherLoading) return
+    // No OpenWeatherMap key configured: nothing to fetch (the tab says why).
+    if (!apiKey || activeTab !== 'weather' || weather || weatherLoading) return
     setWeatherLoading(true)
     const url =
       `https://api.openweathermap.org/data/2.5/weather` +
@@ -135,13 +136,25 @@ export default function TabbedPopup({ device, apiKey }) {
 
         {activeTab === 'weather' && (
           <div className="tab-content">
+            {!apiKey && (
+              <p>
+                Current weather isn't set up on this Portal.
+                <br />
+                <small>
+                  An administrator can add an OpenWeatherMap API key by
+                  re-running setup.sh, or as owmApiKey in runtime-config.json.
+                  Weather Radar in the Env menu works without one.
+                </small>
+              </p>
+            )}
             {weatherLoading && <p>Loading current conditions…</p>}
             {weatherError && (
               <p className="error">
                 Couldn't load weather: {weatherError}
                 <br />
                 <small>
-                  Check the API key in App.jsx, and confirm
+                  Check owmApiKey in runtime-config.json (a new key can take
+                  a couple of hours to start working), and confirm
                   api.openweathermap.org is in the portal CSP connect-src.
                 </small>
               </p>
@@ -174,7 +187,7 @@ export default function TabbedPopup({ device, apiKey }) {
           <div className="tab-content">
             <MetricBar label="CPU Utilization" value={device.cpu} />
             <MetricBar label="Memory Utilization" value={device.memory} />
-            <MetricBar label="Disk Used" value={device.disk} />
+            <AvailabilityLine availability={device.availability} />
             <p className="metrics-footnote">
               <small>Average over the dashboard's time window.</small>
             </p>
@@ -326,6 +339,23 @@ function humanize(s) {
   return s
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/^./, (c) => c.toUpperCase())
+}
+
+// "Is it up?": Availability, or Reachability when PC computes no availability (a device that is down has
+// none). Plain text rather than a bar: here a high value is good, and the bars colour high values red.
+function AvailabilityLine({ availability }) {
+  if (!availability || availability.value == null || !Number.isFinite(availability.value)) {
+    return <p>Availability: <em>not available</em></p>
+  }
+  if (availability.kind === 'reachability') {
+    return (
+      <p className="availability-line">
+        <strong>Reachability:</strong> {availability.value.toFixed(1)}%
+        <br /><small>Availability not reported; share of polls answered instead.</small>
+      </p>
+    )
+  }
+  return <p className="availability-line"><strong>Availability:</strong> {availability.value.toFixed(1)}%</p>
 }
 
 function MetricBar({ label, value }) {

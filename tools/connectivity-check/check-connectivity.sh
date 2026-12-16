@@ -656,7 +656,11 @@ web_owm() {
     "https://tile.openweathermap.org/map/precipitation_new/0/0/0.png$shown_q" || return
   web_url "Current conditions" "https://api.openweathermap.org/data/2.5/weather?lat=0&lon=0${q:+&appid=$OWM_KEY}" '200|401' 'json' \
     "https://api.openweathermap.org/data/2.5/weather?lat=0&lon=0${q:+&appid=<key>}" || return
-  if [[ -z "$OWM_KEY" ]]; then
+  if [[ -z "$OWM_KEY" && -f "$RC" ]]; then
+    step "API key: not tested (none set in $RC); HTTP 401 'Invalid API key' still proves the path is open"
+    why "WeatherMap ships without an OpenWeatherMap key and hides those weather layers until one is added:"
+    why "re-run 'bash setup.sh' in the WeatherMap folder to paste one. Weather Radar works without a key"
+  elif [[ -z "$OWM_KEY" ]]; then
     step "API key: not tested (no WeatherMap install here); HTTP 401 'Invalid API key' still proves the path is open"
   elif [[ "$H_CODE" == 401 ]]; then
     step "API key: REJECTED — OpenWeatherMap refused the owmApiKey in $RC"

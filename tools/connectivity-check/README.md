@@ -168,7 +168,7 @@ those.
 | `got a web page ... blocked by a proxy?` | Something answered with an HTML page where an image or JSON was expected | Usually a web proxy's block or login page: ask for the host to be allowed |
 | `Login: FAILED — ... rejected` | Reachable, but the account or token is wrong | Check the credentials. For AppNeta, create a new API token |
 | `the token works, but organization N isn't one it can see` | AppNeta token OK, organization ID wrong | Use one of the organization IDs it lists |
-| `HTTP 401 'Invalid API key'` (OpenWeatherMap, before install) | Expected: there's no key to test yet, and the path is open | Nothing to do |
+| `HTTP 401 'Invalid API key'` (OpenWeatherMap, before install or with no key set) | Expected: there's no key to test yet, and the path is open. WeatherMap ships without a key | To use the OpenWeatherMap layers, paste your key with `bash setup.sh` |
 
 ### Proxies: the gotcha that matters most
 
