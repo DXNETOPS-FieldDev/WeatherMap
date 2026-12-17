@@ -50,6 +50,7 @@ export const ENV_LAYER_LABELS = {
   radar: 'Weather Radar',
   outages: 'Power Outages',
   wildfires: 'Wildfires',
+  ispOutages: 'ISP Outages',
 }
 
 export const LAYER_KEYS = [
@@ -58,7 +59,6 @@ export const LAYER_KEYS = [
   'tunnels',
   'appneta',
   'ncmFilter',
-  'ispOutages',
 ]
 
 // Weather Radar rather than Precipitation: radar (RainViewer) is free and

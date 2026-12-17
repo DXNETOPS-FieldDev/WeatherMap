@@ -365,7 +365,7 @@ export default function App() {
   // other outside feeds, a failure never blocks the map: the popups say ISP data is unavailable instead.
   const ispSites = useMemo(() => parseIspSites(config.ispOutages?.sites), [config.ispOutages])
   const ispEnabled = Boolean(config.ispOutages?.enabled) && ispSites.length > 0 && !params.debug
-  // "ISP Outages" in the Network menu, offered only when ISP outages are configured. Unticked, WeatherMap shows
+  // "ISP Outages" in the Env menu, offered only when ISP outages are configured. Unticked, WeatherMap shows
   // no ISP information at all (no popup line, hover line or marker square) and doesn't ask IODA; ticking it
   // fetches straight away.
   const [ispLayerOn, setIspLayerOn] = useState(initialLayers.ispOutages)
@@ -793,13 +793,12 @@ export default function App() {
     ? 'ISP Outages (unavailable)'
     : `ISP Outages${ispData ? ` (${ispOutageCount(displayedDevices)})` : ''}`
   useOverlayLabels(networkControlRef, {
-    'ISP Outages': ispOutagesLabel,
     'Devices': devicesLabel,
     'SD-WAN Tunnels': tunnelsLabel,
     'AppNeta MPs': appnetaLabel,
     'Non-Compliant Devices': nonCompliantLabel,
   })
-  useOverlayLabels(envControlRef, { 'Power Outages': outagesLabel, 'Wildfires': wildfiresLabel })
+  useOverlayLabels(envControlRef, { 'Power Outages': outagesLabel, 'Wildfires': wildfiresLabel, 'ISP Outages': ispOutagesLabel })
   // Runs after the DeviceMarker children have applied their new icons (child effects run first).
   useEffect(() => {
     clusterGroupRef.current?.refreshClusters()
@@ -844,7 +843,7 @@ export default function App() {
           ref={envControlRef}
           position="topright"
           sortLayers
-          sortFunction={makeSortByPrefix(['Precipitation', 'Temperature', 'Wind', 'Clouds', 'Weather Radar', 'Power Outages', 'Wildfires'])}
+          sortFunction={makeSortByPrefix(['Precipitation', 'Temperature', 'Wind', 'Clouds', 'Weather Radar', 'Power Outages', 'Wildfires', 'ISP Outages'])}
         >
           {/* OpenWeatherMap layers need a key (owmApiKey in runtime-config.json);
               without one they're left out of the menu rather than shown empty. */}
@@ -909,6 +908,12 @@ export default function App() {
               <WildfireLayer fires={wildfires} />
             </Overlay>
           )}
+          {ispEnabled && (
+            // A switch, not a map layer: the empty LayerGroup only exists so the checkbox registers.
+            <Overlay checked={initialLayers.ispOutages} name={ispOutagesLabel}>
+              <LayerGroup />
+            </Overlay>
+          )}
         </LayersControl>
 
         {/* Primary control: network layers (what the operator actively
@@ -917,7 +922,7 @@ export default function App() {
           ref={networkControlRef}
           position="topright"
           sortLayers
-          sortFunction={makeSortByPrefix(['Devices', 'SD-WAN Tunnels', 'AppNeta MPs', 'Non-Compliant Devices', 'ISP Outages'])}
+          sortFunction={makeSortByPrefix(['Devices', 'SD-WAN Tunnels', 'AppNeta MPs', 'Non-Compliant Devices'])}
         >
           <Overlay checked={devicesLayerOn} name={devicesLabel}>
             <MarkerClusterGroup
@@ -956,12 +961,6 @@ export default function App() {
               <LayerGroup />
             </Overlay>
           )}
-          {ispEnabled && (
-            // Like the Non-Compliant filter: a switch for the marker badges, so an empty LayerGroup registers it.
-            <Overlay checked={ispLayerOn} name={ispOutagesLabel}>
-              <LayerGroup />
-            </Overlay>
-          )}
         </LayersControl>
 
 
@@ -976,7 +975,6 @@ export default function App() {
             tunnels: tunnelLayerOn,
             appneta: appnetaLayerOn,
             ncmFilter: ncmFilterOn,
-            ispOutages: ispLayerOn,
           }}
         />
         <DevicesOverlayWatcher onChange={setDevicesLayerOn} />
@@ -1149,7 +1147,7 @@ function LayerPrefsSaver({ initial, network }) {
 
   useEffect(() => {
     if (touched.current) save()
-  }, [network.devices, network.tunnels, network.appneta, network.ncmFilter, network.ispOutages, save])
+  }, [network.devices, network.tunnels, network.appneta, network.ncmFilter, save])
 
   return null
 }
@@ -1245,7 +1243,7 @@ function NcmFilterOverlayWatcher({ onChange }) {
   return null
 }
 
-/** Same pattern as TunnelOverlayWatcher but for the ISP Outages badge switch. */
+/** Same pattern as TunnelOverlayWatcher but for the ISP Outages switch (Env menu). */
 function IspOverlayWatcher({ onChange }) {
   const map = useMap()
   useEffect(() => {

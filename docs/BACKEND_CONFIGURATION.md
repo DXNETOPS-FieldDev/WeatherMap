@@ -588,7 +588,7 @@ point of remembering them.
 | `tunnels` | Network | SD-WAN Tunnels |
 | `appneta` | Network | AppNeta MPs |
 | `ncmFilter` | Network | Non-Compliant Devices |
-| `ispOutages` | Network | ISP Outages (all ISP information: the popup and hover line, and the purple squares) |
+| `ispOutages` | Env | ISP Outages (all ISP information: the popup and hover line, and the purple squares) |
 
 **Rules to know:**
 - **`outages` and `wildfires` also control the popup warnings.** Unticked,
@@ -681,7 +681,7 @@ provider which one your circuits are on.
   Outages that ended in the last 24 hours are listed as *Recovered*.
 - **A purple square** at the bottom-left of an affected device's
   marker, and on the cluster bubble it's in.
-- **"ISP Outages (n)"** in the Network menu: the number of distinct
+- **"ISP Outages (n)"** in the Env menu, below Power Outages: the number of distinct
   outages affecting the devices shown. It reads *(unavailable)* when
   IODA can't be reached. Unticking it switches the check off for that
   user: no ISP line in popups or hover text, no purple squares, and no
