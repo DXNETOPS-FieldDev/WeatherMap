@@ -33,3 +33,13 @@ test('compliant or unknown NCM status adds nothing', () => {
 test('IP and name are trimmed', () => {
   assert.deepEqual(deviceTooltipLines({ name: '  sw1 ', ip: ' 192.0.2.3 ' }), ['sw1', '192.0.2.3'])
 })
+
+test('an ISP outage names the ISP(s); no outage or unavailable ISP data adds nothing', () => {
+  const isp = (status, names = []) => ({ status, outages: names.map((n) => ({ ispName: n })) })
+  assert.deepEqual(deviceTooltipLines({ name: 'r1', ip: '192.0.2.4', isp: isp('outage', ['Comcast']) }),
+    ['r1', '192.0.2.4', 'ISP outage: Comcast'])
+  assert.deepEqual(deviceTooltipLines({ name: 'r1', isp: isp('outage', ['Comcast', 'Comcast', 'AT&T']) }),
+    ['r1', 'ISP outage: Comcast, AT&T'])
+  assert.deepEqual(deviceTooltipLines({ name: 'r1', isp: isp('ok') }), ['r1'])
+  assert.deepEqual(deviceTooltipLines({ name: 'r1', isp: isp('unavailable') }), ['r1'])
+})

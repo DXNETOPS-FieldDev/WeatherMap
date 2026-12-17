@@ -56,6 +56,7 @@ export const LAYER_KEYS = [
   'tunnels',
   'appneta',
   'ncmFilter',
+  'ispOutages',
 ]
 
 // Weather Radar rather than Precipitation: radar (RainViewer) is free and
@@ -73,6 +74,8 @@ export const BUILT_IN_DEFAULTS = {
   tunnels: false,
   appneta: false,
   ncmFilter: false,
+  // Offered only when runtime-config.json `ispOutages` is configured, so on by default there.
+  ispOutages: true,
 }
 
 /** The subset of `obj` that is a known layer key with a boolean value. */
