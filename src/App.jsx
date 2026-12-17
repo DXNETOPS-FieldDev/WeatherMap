@@ -62,8 +62,12 @@ function createClusterIcon(cluster) {
     }
   }
   const color = CLUSTER_COLOR[topSev] || CLUSTER_COLOR.Normal
+  // Same purple square as a device marker's ISP badge (DeviceMarker) when any device inside has an ISP outage.
+  const isp = markers.some((m) => (m.options.icon?.options?.html || '').includes('data-isp-outage'))
+    ? '<div class="device-cluster-isp" data-isp-outage-cluster="true"></div>'
+    : ''
   return L.divIcon({
-    html: `<div class="device-cluster-bubble" style="background:${color}">${markers.length}</div>`,
+    html: `<div class="device-cluster-bubble" style="background:${color}">${markers.length}${isp}</div>`,
     className: 'device-cluster',
     iconSize: [32, 32],
   })
@@ -648,6 +652,10 @@ export default function App() {
   const [ispLayerOn, setIspLayerOn] = useState(initialLayers.ispOutages)
 
   const envControlRef = useRef(null)
+  // The device cluster group. A marker's new icon (setIcon) doesn't redraw the bubble it sits in; markercluster
+  // redraws bubbles only when it re-clusters, e.g. on zoom. So after the markers update, the bubbles are refreshed
+  // here, or their ISP square (and alarm colour) would keep showing the state from the last zoom.
+  const clusterGroupRef = useRef(null)
   const networkControlRef = useRef(null)
 
   // Per-MP visibility for the AppNeta path layer. Same negative-set pattern
@@ -751,6 +759,10 @@ export default function App() {
     'Non-Compliant Devices': nonCompliantLabel,
   })
   useOverlayLabels(envControlRef, { 'Power Outages': outagesLabel })
+  // Runs after the DeviceMarker children have applied their new icons (child effects run first).
+  useEffect(() => {
+    clusterGroupRef.current?.refreshClusters()
+  }, [displayedDevices, ispLayerOn])
 
   return (
     <div className="app">
@@ -863,6 +875,7 @@ export default function App() {
         >
           <Overlay checked={devicesLayerOn} name={devicesLabel}>
             <MarkerClusterGroup
+              ref={clusterGroupRef}
               iconCreateFunction={createClusterIcon}
               showCoverageOnHover={false}
               zoomToBoundsOnClick={false}
