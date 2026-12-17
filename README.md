@@ -56,6 +56,15 @@ up another tool."*
   meters affected, cause (storm vs scheduled vs equipment), and ETR.
   When a whole metro of devices goes red, this often answers it before
   you've even opened a ticket.
+- **ISP outage check** *(proof of concept, off by default)* — answers
+  "is my site's ISP down?". You list which internet providers serve
+  which sites; WeatherMap asks the IODA research project (Georgia Tech)
+  every 15 minutes whether those networks have an outage, nationwide or
+  in the site's state or province. An affected site gets a purple
+  square on its marker (and on the cluster bubble it sits in), and its
+  popup names the ISP, the region, since when and how far the network's
+  signal fell. See
+  [ISP outages](docs/BACKEND_CONFIGURATION.md#isp-outages-ispoutages--proof-of-concept).
 
 ### Single-click drill-down
 
@@ -614,7 +623,8 @@ also show SD-WAN tunnels by default:
   "devices": true,
   "tunnels": true,
   "appneta": false,
-  "ncmFilter": false
+  "ncmFilter": false,
+  "ispOutages": true
 }
 ```
 
@@ -655,6 +665,7 @@ credited as a courtesy.
 | [OpenWeatherMap](https://openweathermap.org/) | Precipitation / temperature / wind / clouds overlays, current-conditions popup — only when you add your own API key | Required by OWM's terms. Shown in the map's attribution corner while any weather overlay is active. |
 | [RainViewer](https://www.rainviewer.com/) | Animated radar playback | Required under RainViewer's free API terms ("Weather data by RainViewer" with a link back to rainviewer.com). Shown in the map's attribution corner while the radar overlay is active. |
 | [ODIN](https://ornl.opendatasoft.com/) (DoE / Oak Ridge National Laboratory) | Power-grid outage overlay | Courtesy credit — no explicit attribution requirement was found in ODIN's published terms. |
+| [IODA](https://ioda.inetintel.cc.gatech.edu/) (Internet Outage Detection and Analysis, Georgia Tech) | ISP outage check — only when `ispOutages` is enabled | IODA's data is "Copyright Georgia Tech Research Corporation, All Rights Reserved". Used here as a proof of concept; its terms must be cleared before this feature is offered to customers. The bundled US/Canada region boundaries are derived from IODA's region map. |
 
 Software licenses for the open-source libraries WeatherMap is built on —
 including two items flagged for legal review — are in
