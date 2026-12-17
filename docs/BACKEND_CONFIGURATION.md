@@ -575,7 +575,7 @@ point of remembering them.
 | `tunnels` | Network | SD-WAN Tunnels |
 | `appneta` | Network | AppNeta MPs |
 | `ncmFilter` | Network | Non-Compliant Devices |
-| `ispOutages` | Network | ISP Outages (the purple ISP squares on markers and cluster bubbles) |
+| `ispOutages` | Network | ISP Outages (all ISP information: the popup and hover line, and the purple squares) |
 
 **Rules to know:**
 - **Only `true` and `false` count.** A misspelled key, or a value like
@@ -665,9 +665,10 @@ provider which one your circuits are on.
 - **A purple square** at the bottom-left of an affected device's
   marker, and on the cluster bubble it's in.
 - **"ISP Outages (n)"** in the Network menu: the number of distinct
-  outages affecting the devices shown. Unticking it hides the squares;
-  the popup line stays. It reads *(unavailable)* when IODA can't be
-  reached.
+  outages affecting the devices shown. It reads *(unavailable)* when
+  IODA can't be reached. Unticking it switches the check off for that
+  user: no ISP line in popups or hover text, no purple squares, and no
+  requests to IODA. Ticking it again fetches straight away.
 
 **Which outages are shown.** IODA flags far more than customer-visible
 outages: in 90 days of events for 20 large US providers, none was a real

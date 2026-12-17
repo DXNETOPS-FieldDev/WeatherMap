@@ -346,6 +346,10 @@ export default function App() {
   // other outside feeds, a failure never blocks the map: the popups say ISP data is unavailable instead.
   const ispSites = useMemo(() => parseIspSites(config.ispOutages?.sites), [config.ispOutages])
   const ispEnabled = Boolean(config.ispOutages?.enabled) && ispSites.length > 0 && !params.debug
+  // "ISP Outages" in the Network menu, offered only when ISP outages are configured. Unticked, WeatherMap shows
+  // no ISP information at all (no popup line, hover line or marker square) and doesn't ask IODA; ticking it
+  // fetches straight away.
+  const [ispLayerOn, setIspLayerOn] = useState(initialLayers.ispOutages)
   const [ispRegions, setIspRegions] = useState(null)
   // null until the first answer; then { outages, recovered, at } or { error }.
   const [ispData, setIspData] = useState(null)
@@ -368,7 +372,7 @@ export default function App() {
   )
   // Re-queried when devices are added, removed or moved, and every ispOutages.refreshIntervalMs (default 15 min).
   useEffect(() => {
-    if (!ispEnabled || ispRegions === null || stableDevices.length === 0) return
+    if (!ispEnabled || !ispLayerOn || ispRegions === null || stableDevices.length === 0) return
     let cancelled = false
     const load = () => {
       const lookup = (d) => regionForPoint(ispRegions, d.longitude, d.latitude)
@@ -383,7 +387,7 @@ export default function App() {
     const ms = refreshIntervalMs(config.ispOutages?.refreshIntervalMs, 900000)
     const timer = ms ? setInterval(load, ms) : null
     return () => { cancelled = true; if (timer) clearInterval(timer) }
-  }, [ispEnabled, ispRegions, ispSites, stableDevices, config.ispOutages?.refreshIntervalMs])
+  }, [ispEnabled, ispLayerOn, ispRegions, ispSites, stableDevices, config.ispOutages?.refreshIntervalMs])
 
   // RainViewer radar frames — independent of devices/alarms. Non-fatal on
   // failure: the overlay just shows nothing rather than blocking the map.
@@ -471,11 +475,11 @@ export default function App() {
   // Attach each device's ISP status (popup line, marker badge). Absent (no `isp` field) for devices with no
   // ISP configured, and for every device until IODA first answers.
   const devicesWithIsp = useMemo(() => {
-    if (!ispEnabled || !ispData) return devicesWithNcm
+    if (!ispEnabled || !ispLayerOn || !ispData) return devicesWithNcm
     const status = ispStatusForDevices(devicesWithNcm, ispData, ispSites, ispRegionOf)
     if (status.size === 0) return devicesWithNcm
     return devicesWithNcm.map((d) => (status.has(d.id) ? { ...d, isp: status.get(d.id) } : d))
-  }, [devicesWithNcm, ispEnabled, ispData, ispSites, ispRegionOf])
+  }, [devicesWithNcm, ispEnabled, ispLayerOn, ispData, ispSites, ispRegionOf])
 
   // SD-WAN tunnels — fetched after devices land so we can constrain the
   // query to tunnels whose endpoints are both on the map. Refreshes on an
@@ -647,9 +651,6 @@ export default function App() {
   // then, so an NCM outage can't leave the map silently filtered.
   const ncmAvailable = Boolean(ncm && ncm.enabled && !ncm.error)
 
-  // "ISP Outages" in the Network menu: shows or hides the ISP badge on the markers. Offered only when ISP
-  // outages are configured. The popup's ISP line is always there, like the power-outage warning.
-  const [ispLayerOn, setIspLayerOn] = useState(initialLayers.ispOutages)
 
   const envControlRef = useRef(null)
   // The device cluster group. A marker's new icon (setIcon) doesn't redraw the bubble it sits in; markercluster
@@ -748,7 +749,10 @@ export default function App() {
   // still draws every outage.
   const affectedOutageCount = useMemo(() => bannerOutageCount(displayedDevices), [displayedDevices])
   const outagesLabel = `Power Outages${affectedOutageCount ? ` (${affectedOutageCount})` : ''}`
-  const ispOutagesLabel = ispData?.error
+  // Unticked: no count, since nothing is fetched or shown then.
+  const ispOutagesLabel = !ispLayerOn
+    ? 'ISP Outages'
+    : ispData?.error
     ? 'ISP Outages (unavailable)'
     : `ISP Outages${ispData ? ` (${ispOutageCount(displayedDevices)})` : ''}`
   useOverlayLabels(networkControlRef, {
