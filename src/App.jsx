@@ -617,6 +617,10 @@ export default function App() {
   const ncmAvailable = Boolean(ncm && ncm.enabled && !ncm.error)
 
   const envControlRef = useRef(null)
+  // The device cluster group. A marker's new icon (setIcon) doesn't redraw the bubble it sits in; markercluster
+  // redraws bubbles only when it re-clusters, e.g. on zoom. So after the markers update, the bubbles are refreshed
+  // here, or a bubble would keep the alarm colour from the last zoom (a new Critical alarm left it green).
+  const clusterGroupRef = useRef(null)
   const networkControlRef = useRef(null)
 
   // Per-MP visibility for the AppNeta path layer. Same negative-set pattern
@@ -719,6 +723,10 @@ export default function App() {
     'Non-Compliant Devices': nonCompliantLabel,
   })
   useOverlayLabels(envControlRef, { 'Power Outages': outagesLabel, 'Wildfires': wildfiresLabel })
+  // Runs after the DeviceMarker children have applied their new icons (child effects run first).
+  useEffect(() => {
+    clusterGroupRef.current?.refreshClusters()
+  }, [displayedDevices])
 
   return (
     <div className="app">
@@ -836,6 +844,7 @@ export default function App() {
         >
           <Overlay checked={devicesLayerOn} name={devicesLabel}>
             <MarkerClusterGroup
+              ref={clusterGroupRef}
               iconCreateFunction={createClusterIcon}
               showCoverageOnHover={false}
               zoomToBoundsOnClick={false}
