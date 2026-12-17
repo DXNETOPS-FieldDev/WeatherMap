@@ -22,20 +22,22 @@ const BADGE_SEVERITIES = new Set(['Critical', 'Major', 'Minor', 'Initial'])
 
 const iconCache = new Map()
 
-function getIcon(color, severity, badgeColor, badgeSeverity, ncmNonCompliant) {
-  const key = `${color}|${severity}|${badgeColor || ''}|${badgeSeverity || ''}|${ncmNonCompliant ? 'ncm' : ''}`
+function getIcon(color, severity, badgeColor, badgeSeverity, ncmNonCompliant, ispOutage) {
+  const key = `${color}|${severity}|${badgeColor || ''}|${badgeSeverity || ''}|${ncmNonCompliant ? 'ncm' : ''}|${ispOutage ? 'isp' : ''}`
   if (!iconCache.has(key)) {
     const badge = badgeColor
       ? `<div class="device-marker-badge" style="background:${badgeColor}" ` +
         `data-severity="${badgeSeverity}"></div>`
       : ''
+    // Bottom-left square: the site's ISP has an outage (IODA). Kept apart from the alarm badge (top-right dot).
+    const isp = ispOutage ? '<div class="device-marker-isp" data-isp-outage="true"></div>' : ''
     iconCache.set(
       key,
       L.divIcon({
         className: 'device-marker',
         html:
           `<div class="device-marker-dot${ncmNonCompliant ? ' ncm-noncompliant' : ''}" ` +
-          `style="background:${color}" data-severity="${severity}">${badge}</div>`,
+          `style="background:${color}" data-severity="${severity}">${badge}${isp}</div>`,
         iconSize: [18, 18],
         iconAnchor: [9, 9],
         popupAnchor: [0, -9],
@@ -45,7 +47,7 @@ function getIcon(color, severity, badgeColor, badgeSeverity, ncmNonCompliant) {
   return iconCache.get(key)
 }
 
-export default function DeviceMarker({ device, weatherApiKey }) {
+export default function DeviceMarker({ device, weatherApiKey, showIsp = true }) {
   const icon = useMemo(() => {
     const deviceTop = topDeviceSeverity(device.alarms)
     const color = SEVERITY_COLOR[deviceTop] || NORMAL_COLOR
@@ -59,8 +61,9 @@ export default function DeviceMarker({ device, weatherApiKey }) {
       // A red ring marks an NCM non-compliant configuration, independent of
       // the alarm colour: a device can be alarm-free and still non-compliant.
       device.ncm?.status === 'noncompliant',
+      showIsp && device.isp?.status === 'outage',
     )
-  }, [device.alarms, device.ncm?.status])
+  }, [device.alarms, device.ncm?.status, device.isp?.status, showIsp])
 
   // The same array between renders: react-leaflet calls setLatLng whenever the
   // position prop is a new object, and markercluster answers a "move" by removing

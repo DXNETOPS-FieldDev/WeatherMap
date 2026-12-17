@@ -61,6 +61,15 @@ up another tool."*
   Canadian fire locations from Natural Resources Canada (CWFIS). A device
   inside a fire perimeter says so in its popup; optionally, so does a
   device within a set distance of a fire. See [Wildfires](WILDFIRES.md).
+- **ISP outage check** *(proof of concept, off by default)* — answers
+  "is my site's ISP down?". You list which internet providers serve
+  which sites; WeatherMap asks the IODA research project (Georgia Tech)
+  every 15 minutes whether those networks have an outage, nationwide or
+  in the site's state or province. An affected site gets a purple
+  square on its marker (and on the cluster bubble it sits in), and its
+  popup names the ISP, the region, since when and how far the network's
+  signal fell. See
+  [ISP outages](docs/BACKEND_CONFIGURATION.md#isp-outages-ispoutages--proof-of-concept).
 
 ### Single-click drill-down
 
@@ -616,10 +625,12 @@ also show SD-WAN tunnels by default:
   "clouds": false,
   "radar": true,
   "outages": false,
+  "wildfires": false,
   "devices": true,
   "tunnels": true,
   "appneta": false,
-  "ncmFilter": false
+  "ncmFilter": false,
+  "ispOutages": true
 }
 ```
 
@@ -662,6 +673,7 @@ credited as a courtesy.
 | [NIFC WFIGS](https://data-nifc.opendata.arcgis.com/) (National Interagency Fire Center) | Wildfire overlay | Courtesy credit; NIFC's terms are a warranty disclaimer only. Shown in the map's attribution corner while the overlay is active. |
 | [CWFIS](https://cwfis.cfs.nrcan.gc.ca/) (Natural Resources Canada) | Wildfire overlay (Canada) | Required by the Open Government Licence – Canada: "contains information licensed under the Open Government Licence – Canada". Shown in the map's attribution corner while Canadian fires are on the map. |
 | [ODIN](https://ornl.opendatasoft.com/) (DoE / Oak Ridge National Laboratory) | Power-grid outage overlay | Courtesy credit — no explicit attribution requirement was found in ODIN's published terms. |
+| [IODA](https://ioda.inetintel.cc.gatech.edu/) (Internet Outage Detection and Analysis, Georgia Tech) | ISP outage check — only when `ispOutages` is enabled | IODA's data is "Copyright Georgia Tech Research Corporation, All Rights Reserved". Used here as a proof of concept; its terms must be cleared before this feature is offered to customers. The bundled US/Canada region boundaries are derived from IODA's region map. |
 
 Software licenses for the open-source libraries WeatherMap is built on —
 including two items flagged for legal review — are in

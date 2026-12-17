@@ -27,6 +27,11 @@
     "nearbyMiles": 0,
     "refreshIntervalMs": 900000
   },
+  "ispOutages": {
+    "enabled": false,
+    "refreshIntervalMs": 900000,
+    "sites": []
+  },
   "rainviewer": {
     "refreshIntervalMs": 600000
   },
@@ -63,7 +68,8 @@
     "devices": true,
     "tunnels": false,
     "appneta": false,
-    "ncmFilter": false
+    "ncmFilter": false,
+    "ispOutages": true
   },
   "includeAppNeta": false,
   "includeSdwanControllers": false,

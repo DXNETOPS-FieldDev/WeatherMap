@@ -262,6 +262,7 @@ Notes on this value:
 | `https://ornl.opendatasoft.com` | connect-src | ODIN power-outage API |
 | `https://services3.arcgis.com` | connect-src | NIFC wildfire perimeters and incident locations |
 | `https://geoserver.cwfif.nrcan.gc.ca` | connect-src | CWFIS Canadian wildfire locations |
+| `https://api.ioda.inetintel.cc.gatech.edu` | connect-src | IODA, for the ISP outage check. **Only if you enable `ispOutages`**; it's not in the example value above. Without it the popups say ISP outage data is unavailable. |
 
 The Spectrum, AppNeta, and Data Aggregator APIs don't need CSP entries
 — they're proxied same-origin through the shipped JSPs.
@@ -508,6 +509,7 @@ the iframe — no build needed.
 | `tunnels.refreshIntervalMs`, `appnetaPaths.refreshIntervalMs`, `rainviewer.refreshIntervalMs`, `powerOutages.refreshIntervalMs` | How often SD-WAN tunnels (default 1 minute), AppNeta paths (1 minute), radar frames (10 minutes) and power outages (10 minutes) reload. |
 | `defaultLayers` | Which map layers are switched on for someone opening WeatherMap for the first time. See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers) below. |
 | `showAppNetaPaths` | Whether the **AppNeta MPs** layer is offered in the Network menu at all. `false` removes the checkbox (and `defaultLayers.appneta` is then ignored). |
+| `ispOutages` | The ISP outage check (proof of concept, off by default). See [ISP outages](#isp-outages-ispoutages--proof-of-concept) below. |
 | `includeAppNeta` | Whether AppNeta Monitoring Points and path targets also appear as ordinary pins in the **Devices** layer. Leave `false`: they aren't real network devices, and the AppNeta MPs layer already draws them. |
 
 **About the refresh intervals.** They keep WeatherMap current without
@@ -586,6 +588,7 @@ point of remembering them.
 | `tunnels` | Network | SD-WAN Tunnels |
 | `appneta` | Network | AppNeta MPs |
 | `ncmFilter` | Network | Non-Compliant Devices |
+| `ispOutages` | Network | ISP Outages (the purple ISP squares on markers and cluster bubbles) |
 
 **Rules to know:**
 - **Only `true` and `false` count.** A misspelled key, or a value like
@@ -603,6 +606,9 @@ point of remembering them.
 - **`ncmFilter` only appears once NCM is configured** (see
   [`ncm-proxy.properties`](#ncm-proxyproperties--ncm-configuration-compliance-optional)).
   Until then the setting has no effect.
+- **`ispOutages` only appears once the ISP outage check is enabled** (see
+  [ISP outages](#isp-outages-ispoutages--proof-of-concept)). It ships
+  `true`, so the squares show as soon as you enable the check.
 - **Upgrading replaces this file.** Back up your `defaultLayers` block
   before uploading a new release, and re-apply it afterwards — see
   *Upgrading an existing install* in the README.
@@ -614,6 +620,99 @@ point of remembering them.
 > `includeAppNeta` decides whether AppNeta probes are *also* mixed into
 > the Devices layer as if they were network devices — normally you want
 > that `false`.
+
+### ISP outages (`ispOutages`) — proof of concept
+
+**What it answers.** "Is my site's ISP down?" — for sites whose
+internet providers you list. It is off until you enable it.
+
+**Where the data comes from.** [IODA](https://ioda.inetintel.cc.gatech.edu/),
+a research project at Georgia Tech that watches every network on the
+internet from three angles: routing (BGP), active probing, and a network
+telescope. The browser asks IODA directly (no key needed), so the Portal
+CSP must allow `https://api.ioda.inetintel.cc.gatech.edu` in
+`connect-src` (see [Origins WeatherMap needs](#origins-weathermap-needs)).
+
+**How to enable it.** In `runtime-config.json`, set `enabled` to `true`
+and list your sites. Each site entry says which devices it covers and
+which networks (by AS number) serve them:
+
+```json
+"ispOutages": {
+  "enabled": true,
+  "refreshIntervalMs": 900000,
+  "sites": [
+    { "match": "CHI-*", "isps": [ { "asn": 7922, "name": "Comcast" }, { "asn": 7018, "name": "AT&T" } ] },
+    { "match": "DAL-RTR-01", "isps": [ { "asn": 20115, "name": "Spectrum" } ] },
+    { "match": "TOR-*", "region": "CA-ON", "isps": [ { "asn": 812, "name": "Rogers" } ] }
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `match` | A device name, or a name prefix ending in `*` (`CHI-*` covers `CHI-RTR-01`, `chi-sw-02`, …). Not case-sensitive. A device matching several entries gets all their ISPs. |
+| `isps[].asn` | The provider's AS number, written `7922` or `"AS7922"`. Large providers have several; list the one(s) your circuits are on. |
+| `isps[].name` | The name shown in the popup. Optional; defaults to `AS<number>`. |
+| `region` | Optional. The site's state or province as an ISO 3166-2 code (`US-IL`, `CA-ON`). Only needed when a device's coordinates are wrong or missing; otherwise the region comes from its coordinates. |
+| `refreshIntervalMs` | How often IODA is asked. Default 15 minutes (`900000`). |
+
+Save, check the JSON is valid, and refresh the map. Entries without a
+`match` or without a valid AS number are ignored.
+
+**Finding a provider's AS number.** Ask the provider or check your
+circuit paperwork. You can also search IODA by name, for example:
+`https://api.ioda.inetintel.cc.gatech.edu/v2/entities/query?entityType=asn&search=comcast`. It lists
+every network with that name (30 for Comcast), so confirm with the
+provider which one your circuits are on.
+
+**What operators see.**
+- **Popup, Site Info tab** — for every device with ISPs listed, one of:
+  - *ISP outage reported*: each affected provider, the region
+    ("Illinois", "United States", or "network-wide"), since when, how
+    far the network's signal fell, and which IODA sources saw it;
+  - *No outage reported (IODA, checked 10:45)*;
+  - *Outage data unavailable*, with the reason, when IODA can't be
+    reached (for example, the CSP entry is missing).
+  Outages that ended in the last 24 hours are listed as *Recovered*.
+- **A purple square** at the bottom-left of an affected device's
+  marker, and on the cluster bubble it's in.
+- **"ISP Outages (n)"** in the Network menu: the number of distinct
+  outages affecting the devices shown. Unticking it hides the squares;
+  the popup line stays. It reads *(unavailable)* when IODA can't be
+  reached.
+
+**Which outages are shown.** IODA flags far more than customer-visible
+outages: in 90 days of events for 20 large US providers, none was a real
+provider-wide outage. WeatherMap shows an event only if all three hold:
+1. it is happening now;
+2. the network's signal fell at least 20% below its own level before
+   the event;
+3. it isn't an IODA measurement glitch — one data source reporting five
+   or more unrelated networks failing in the same minutes. To see such
+   glitches even when you list only one or two providers, WeatherMap
+   also asks about 20 large US networks every time. They are never shown
+   unless one of your sites lists them.
+
+**Regions.** IODA reports outages for a whole network and for a network
+within a US state or Canadian province. WeatherMap finds each device's
+state or province from its coordinates, using boundaries bundled in the
+App View (`ioda-regions-us-ca.json`, about 300 KB, loaded only when the
+check is enabled). Outside the US and Canada only network-wide outages
+are matched. A site just across a border (within about 10 km of the
+simplified boundary) can be put in the wrong region; set `region` for it.
+
+**Limits of this proof of concept.**
+- IODA sees networks going **dark** — unreachable, or routes withdrawn.
+  It does not see failures where the network stays reachable but a
+  service breaks: AT&T's nationwide mobile outage of 22 February 2024
+  did not appear in IODA at all.
+- IODA is research data with no service guarantee. If it is slow or
+  down, the map works as usual and the popups say the data is
+  unavailable.
+- **Licence:** IODA's data is "Copyright Georgia Tech Research
+  Corporation, All Rights Reserved". It is used here for evaluation;
+  clear its terms before offering this feature to customers.
 
 ---
 

@@ -3,6 +3,7 @@ import { Popup } from 'react-leaflet'
 import { topSeverity } from '../api/spectrum.js'
 import { getConfig } from '../lib/config.js'
 import { fireFacts, fireSource, distanceText } from '../api/wildfires.js'
+import { clockTime, ispOutageDetail, ispOutageTitle } from '../lib/ispDisplay.js'
 
 const SEVERITY_COLOR = {
   Critical: '#d32f2f',
@@ -98,6 +99,7 @@ export default function TabbedPopup({ device, apiKey }) {
           <div className="tab-content">
             {device.outage && <OutageWarning outage={device.outage} />}
             {device.wildfire && <WildfireWarning wildfire={device.wildfire} />}
+            {device.isp && <IspStatus isp={device.isp} />}
             {device.ncm?.status === 'noncompliant' && (
               <ComplianceWarning ncm={device.ncm} onOpen={() => setActiveTab('compliance')} />
             )}
@@ -293,6 +295,47 @@ function ComplianceWarning({ ncm, onOpen }) {
       {ncm.failedPolicies?.length > 0 && (
         <><br /><small>Failed: {ncm.failedPolicies.join(', ')}</small></>
       )}
+    </div>
+  )
+}
+
+/**
+ * The site's ISPs and whether IODA reports an outage for them. Always says something for a device with ISPs
+ * configured: an outage, "no outage reported", or "unavailable", so no data never looks like "fine".
+ */
+function IspStatus({ isp }) {
+  const names = isp.isps.map((i) => `${i.name} (AS${i.asn})`).join(', ')
+  const recovered = isp.recovered.length > 0 && (
+    <><br /><small>Recovered: {isp.recovered.map((o) =>
+      `${ispOutageTitle(o)}, ${clockTime(o.start)}–${clockTime(o.end)}`).join('; ')}</small></>
+  )
+  if (isp.status === 'outage') {
+    return (
+      <div className="isp-warning">
+        <strong>ISP outage reported</strong>
+        {isp.outages.map((o) => (
+          <div key={o.key}>
+            {ispOutageTitle(o)}
+            <br /><small>{ispOutageDetail(o)}</small>
+          </div>
+        ))}
+        {recovered}
+      </div>
+    )
+  }
+  if (isp.status === 'unavailable') {
+    return (
+      <div className="isp-status">
+        <strong>ISP:</strong> {names}
+        <br /><small>Outage data unavailable (IODA not reachable: {isp.error})</small>
+      </div>
+    )
+  }
+  return (
+    <div className="isp-status">
+      <strong>ISP:</strong> {names}
+      <br /><small>No outage reported (IODA, checked {clockTime(isp.checkedAt)})</small>
+      {recovered}
     </div>
   )
 }

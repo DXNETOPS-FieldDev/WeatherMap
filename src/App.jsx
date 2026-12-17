@@ -14,6 +14,8 @@ import { fetchNetworkPathDetails } from './api/networkpath.js'
 import { fetchRadarFrames } from './api/rainviewer.js'
 import { fetchNcmCompliance, ncmConfig } from './api/ncm.js'
 import { ncmInfoForDevice, nonCompliantDevices } from './lib/ncm-compliance.js'
+import { fetchIspOutages, ispOutageCount, ispStatusForDevices, parseIspSites, regionForDevice } from './api/ispOutages.js'
+import { parseRegions, regionForPoint } from './lib/regions.js'
 import { getConfig } from './lib/config.js'
 import { refreshIntervalMs } from './lib/refresh.js'
 import { makeTimeWindow } from './lib/timeWindow.js'
@@ -62,8 +64,12 @@ function createClusterIcon(cluster) {
     }
   }
   const color = CLUSTER_COLOR[topSev] || CLUSTER_COLOR.Normal
+  // Same purple square as a device marker's ISP badge (DeviceMarker) when any device inside has an ISP outage.
+  const isp = markers.some((m) => (m.options.icon?.options?.html || '').includes('data-isp-outage'))
+    ? '<div class="device-cluster-isp" data-isp-outage-cluster="true"></div>'
+    : ''
   return L.divIcon({
-    html: `<div class="device-cluster-bubble" style="background:${color}">${markers.length}</div>`,
+    html: `<div class="device-cluster-bubble" style="background:${color}">${markers.length}${isp}</div>`,
     className: 'device-cluster',
     iconSize: [32, 32],
   })
@@ -354,6 +360,50 @@ export default function App() {
     return () => { cancelled = true; clearInterval(timer) }
   }, [params.debug])
 
+  // ISP outages (IODA) for the sites listed in runtime-config.json `ispOutages.sites`. Off unless enabled
+  // there with at least one site. The US/Canada region boundaries (300 KB) are loaded only then. Like the
+  // other outside feeds, a failure never blocks the map: the popups say ISP data is unavailable instead.
+  const ispSites = useMemo(() => parseIspSites(config.ispOutages?.sites), [config.ispOutages])
+  const ispEnabled = Boolean(config.ispOutages?.enabled) && ispSites.length > 0 && !params.debug
+  const [ispRegions, setIspRegions] = useState(null)
+  // null until the first answer; then { outages, recovered, at } or { error }.
+  const [ispData, setIspData] = useState(null)
+  useEffect(() => {
+    if (!ispEnabled) return
+    let cancelled = false
+    fetch('./ioda-regions-us-ca.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((json) => { if (!cancelled) setIspRegions(parseRegions(json)) })
+      .catch((e) => {
+        // Without regions only network-wide outages can be matched; that's still worth showing.
+        console.warn('ISP region boundaries failed to load:', e.message)
+        if (!cancelled) setIspRegions([])
+      })
+    return () => { cancelled = true }
+  }, [ispEnabled])
+  const ispRegionOf = useCallback(
+    (d) => regionForDevice(d, ispSites, ispRegions || [], (x) => regionForPoint(ispRegions || [], x.longitude, x.latitude)),
+    [ispSites, ispRegions],
+  )
+  // Re-queried when devices are added, removed or moved, and every ispOutages.refreshIntervalMs (default 15 min).
+  useEffect(() => {
+    if (!ispEnabled || ispRegions === null || stableDevices.length === 0) return
+    let cancelled = false
+    const load = () => {
+      const lookup = (d) => regionForPoint(ispRegions, d.longitude, d.latitude)
+      fetchIspOutages({ devices: stableDevices, sites: ispSites, regions: ispRegions, lookup })
+        .then((r) => { if (!cancelled) setIspData({ ...r, at: Date.now() }) })
+        .catch((e) => {
+          console.warn('ISP outage fetch failed:', e.message)
+          if (!cancelled) setIspData({ error: e.message })
+        })
+    }
+    load()
+    const ms = refreshIntervalMs(config.ispOutages?.refreshIntervalMs, 900000)
+    const timer = ms ? setInterval(load, ms) : null
+    return () => { cancelled = true; if (timer) clearInterval(timer) }
+  }, [ispEnabled, ispRegions, ispSites, stableDevices, config.ispOutages?.refreshIntervalMs])
+
   // RainViewer radar frames — independent of devices/alarms. Non-fatal on
   // failure: the overlay just shows nothing rather than blocking the map.
   // Refreshes on an interval since RainViewer's frames update every ~10 min.
@@ -445,6 +495,15 @@ export default function App() {
       ncm: ncmInfoForDevice(ncm.index, ncm.latestEvents, d, uiBaseUrl),
     }))
   }, [devicesWithWildfires, ncm])
+
+  // Attach each device's ISP status (popup line, marker badge). Absent (no `isp` field) for devices with no
+  // ISP configured, and for every device until IODA first answers.
+  const devicesWithIsp = useMemo(() => {
+    if (!ispEnabled || !ispData) return devicesWithNcm
+    const status = ispStatusForDevices(devicesWithNcm, ispData, ispSites, ispRegionOf)
+    if (status.size === 0) return devicesWithNcm
+    return devicesWithNcm.map((d) => (status.has(d.id) ? { ...d, isp: status.get(d.id) } : d))
+  }, [devicesWithNcm, ispEnabled, ispData, ispSites, ispRegionOf])
 
   // SD-WAN tunnels — fetched after devices land so we can constrain the
   // query to tunnels whose endpoints are both on the map. Refreshes on an
@@ -616,10 +675,14 @@ export default function App() {
   // then, so an NCM outage can't leave the map silently filtered.
   const ncmAvailable = Boolean(ncm && ncm.enabled && !ncm.error)
 
+  // "ISP Outages" in the Network menu: shows or hides the ISP badge on the markers. Offered only when ISP
+  // outages are configured. The popup's ISP line is always there, like the power-outage warning.
+  const [ispLayerOn, setIspLayerOn] = useState(initialLayers.ispOutages)
+
   const envControlRef = useRef(null)
   // The device cluster group. A marker's new icon (setIcon) doesn't redraw the bubble it sits in; markercluster
   // redraws bubbles only when it re-clusters, e.g. on zoom. So after the markers update, the bubbles are refreshed
-  // here, or a bubble would keep the alarm colour from the last zoom (a new Critical alarm left it green).
+  // here, or a bubble would keep the alarm colour (or ISP square) from the last zoom; a new Critical alarm left it green.
   const clusterGroupRef = useRef(null)
   const networkControlRef = useRef(null)
 
@@ -694,9 +757,9 @@ export default function App() {
   )
   const clusterDevices = useMemo(
     () => (appnetaLayerOn
-      ? devicesWithNcm.filter((d) => !appnetaMpIdSet.has(d.id))
-      : devicesWithNcm),
-    [devicesWithNcm, appnetaLayerOn, appnetaMpIdSet],
+      ? devicesWithIsp.filter((d) => !appnetaMpIdSet.has(d.id))
+      : devicesWithIsp),
+    [devicesWithIsp, appnetaLayerOn, appnetaMpIdSet],
   )
   const nonCompliantClusterDevices = useMemo(() => nonCompliantDevices(clusterDevices), [clusterDevices])
   const ncmFilterActive = ncmFilterOn && ncmAvailable
@@ -716,7 +779,11 @@ export default function App() {
   // Same rule for wildfires: distinct fires in the banners of the devices on the map.
   const affectedFireCount = useMemo(() => bannerFireCount(displayedDevices), [displayedDevices])
   const wildfiresLabel = `Wildfires${affectedFireCount ? ` (${affectedFireCount})` : ''}`
+  const ispOutagesLabel = ispData?.error
+    ? 'ISP Outages (unavailable)'
+    : `ISP Outages${ispData ? ` (${ispOutageCount(displayedDevices)})` : ''}`
   useOverlayLabels(networkControlRef, {
+    'ISP Outages': ispOutagesLabel,
     'Devices': devicesLabel,
     'SD-WAN Tunnels': tunnelsLabel,
     'AppNeta MPs': appnetaLabel,
@@ -726,7 +793,7 @@ export default function App() {
   // Runs after the DeviceMarker children have applied their new icons (child effects run first).
   useEffect(() => {
     clusterGroupRef.current?.refreshClusters()
-  }, [displayedDevices])
+  }, [displayedDevices, ispLayerOn])
 
   return (
     <div className="app">
@@ -840,7 +907,7 @@ export default function App() {
           ref={networkControlRef}
           position="topright"
           sortLayers
-          sortFunction={makeSortByPrefix(['Devices', 'SD-WAN Tunnels', 'AppNeta MPs', 'Non-Compliant Devices'])}
+          sortFunction={makeSortByPrefix(['Devices', 'SD-WAN Tunnels', 'AppNeta MPs', 'Non-Compliant Devices', 'ISP Outages'])}
         >
           <Overlay checked={devicesLayerOn} name={devicesLabel}>
             <MarkerClusterGroup
@@ -855,7 +922,7 @@ export default function App() {
               }}
             >
               {displayedDevices.map((d) => (
-                <DeviceMarker key={d.id} device={d} weatherApiKey={owmApiKey} />
+                <DeviceMarker key={d.id} device={d} weatherApiKey={owmApiKey} showIsp={ispLayerOn} />
               ))}
             </MarkerClusterGroup>
           </Overlay>
@@ -879,6 +946,12 @@ export default function App() {
               <LayerGroup />
             </Overlay>
           )}
+          {ispEnabled && (
+            // Like the Non-Compliant filter: a switch for the marker badges, so an empty LayerGroup registers it.
+            <Overlay checked={ispLayerOn} name={ispOutagesLabel}>
+              <LayerGroup />
+            </Overlay>
+          )}
         </LayersControl>
 
 
@@ -893,12 +966,14 @@ export default function App() {
             tunnels: tunnelLayerOn,
             appneta: appnetaLayerOn,
             ncmFilter: ncmFilterOn,
+            ispOutages: ispLayerOn,
           }}
         />
         <DevicesOverlayWatcher onChange={setDevicesLayerOn} />
         <TunnelOverlayWatcher onChange={setTunnelLayerOn} />
         {config.showAppNetaPaths && <AppNetaOverlayWatcher onChange={setAppnetaLayerOn} />}
         {ncmAvailable && <NcmFilterOverlayWatcher onChange={setNcmFilterOn} />}
+        {ispEnabled && <IspOverlayWatcher onChange={setIspLayerOn} />}
         {config.showAlarmLegend && <Legend />}
         {config.showTunnelLegend && tunnelLayerOn && (
           <TunnelLegend
@@ -1017,7 +1092,7 @@ function configureLayersControl(ctrl, cls, badge, tooltip) {
  * defaults into this browser, so later changes to runtime-config.json would
  * never reach it.
  *
- * The four network layers live in App state and arrive as `network`; the Env
+ * The network layers live in App state and arrive as `network`; the Env
  * layers have no App state, so their on/off is tracked here from Leaflet's
  * overlayadd / overlayremove events.
  */
@@ -1062,7 +1137,7 @@ function LayerPrefsSaver({ initial, network }) {
 
   useEffect(() => {
     if (touched.current) save()
-  }, [network.devices, network.tunnels, network.appneta, network.ncmFilter, save])
+  }, [network.devices, network.tunnels, network.appneta, network.ncmFilter, network.ispOutages, save])
 
   return null
 }
@@ -1129,6 +1204,23 @@ function NcmFilterOverlayWatcher({ onChange }) {
   useEffect(() => {
     const matches = (e) =>
       typeof e?.name === 'string' && e.name.startsWith('Non-Compliant Devices')
+    const onAdd = (e) => { if (matches(e)) onChange(true) }
+    const onRemove = (e) => { if (matches(e)) onChange(false) }
+    map.on('overlayadd', onAdd)
+    map.on('overlayremove', onRemove)
+    return () => {
+      map.off('overlayadd', onAdd)
+      map.off('overlayremove', onRemove)
+    }
+  }, [map, onChange])
+  return null
+}
+
+/** Same pattern as TunnelOverlayWatcher but for the ISP Outages badge switch. */
+function IspOverlayWatcher({ onChange }) {
+  const map = useMap()
+  useEffect(() => {
+    const matches = (e) => typeof e?.name === 'string' && e.name.startsWith('ISP Outages')
     const onAdd = (e) => { if (matches(e)) onChange(true) }
     const onRemove = (e) => { if (matches(e)) onChange(false) }
     map.on('overlayadd', onAdd)
