@@ -125,8 +125,17 @@ test('Reset after the move does not bring the old choices back', () => {
   assert.deepEqual(loadStoredLayers(s, KEY), {})
 })
 
-test('Wildfires is a remembered layer: off by default, settable in config, saved per browser', () => {
-  assert.equal(BUILT_IN_DEFAULTS.wildfires, false)
+// Since their checkboxes also decide whether device popups show their warnings (2026-12-17), Power Outages and
+// Wildfires start ON: off by default would hide every outage and wildfire warning from a new user.
+test('Power Outages and Wildfires start on, so popup warnings show out of the box', () => {
+  assert.equal(BUILT_IN_DEFAULTS.outages, true)
+  assert.equal(BUILT_IN_DEFAULTS.wildfires, true)
+  assert.equal(resolveInitialLayers(undefined, {}).outages, true)
+  assert.equal(resolveInitialLayers(undefined, {}).wildfires, true)
+})
+
+test('Wildfires is a remembered layer: settable in config, saved per browser', () => {
+  assert.equal(resolveInitialLayers({ wildfires: false }, {}).wildfires, false)
   assert.equal(resolveInitialLayers({ wildfires: true }, {}).wildfires, true)
   assert.equal(resolveInitialLayers({ wildfires: true }, { wildfires: false }).wildfires, false)
   const s = fakeStorage()

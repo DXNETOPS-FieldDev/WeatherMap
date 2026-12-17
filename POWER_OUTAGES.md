@@ -39,7 +39,8 @@ at all.
    affected, status (e.g. "Crew Assessing"), cause (when reported), reported
    start time, and estimated restoration time (when known).
 4. **An automatic banner in any device's Site Info popup** when that device
-   sits inside an active outage polygon:
+   sits inside an active outage polygon, while the Power Outages checkbox is
+   ticked (it is by default; unticked, the popups don't mention outages):
    > ⚡ **Possible power outage in this area**
    > Puget Sound Energy Inc
    > 58 meters affected · Awaiting Crew Assignment
