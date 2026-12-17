@@ -415,22 +415,28 @@ export default function App() {
   // no fit to wait for, so the weather can load for the starting view.
   const weatherReady = mapSettled || (!loading && dedupedDevices.length === 0)
 
+  // The Power Outages and Wildfires checkboxes (Env menu) also decide whether the popups mention them: unticked,
+  // a device's popup has no power-outage or wildfire warning. Tracked from Leaflet's overlay events
+  // (EnvOverlayWatcher below), like the Network layers.
+  const [outagesLayerOn, setOutagesLayerOn] = useState(initialLayers.outages)
+  const [wildfiresLayerOn, setWildfiresLayerOn] = useState(initialLayers.wildfires && Boolean(config.wildfires))
+
   // Merge the most-severe containing outage onto each device, so the
   // popup's Site Info tab can warn "possible power outage in this area".
   const devicesWithOutages = useMemo(() => {
-    if (outages.length === 0) return dedupedDevices
+    if (!outagesLayerOn || outages.length === 0) return dedupedDevices
     const map = correlateOutagesToDevices(dedupedDevices, outages)
     return dedupedDevices.map((d) => ({ ...d, outage: map.get(d.id) || null }))
-  }, [dedupedDevices, outages])
+  }, [dedupedDevices, outages, outagesLayerOn])
 
   // Attach the wildfire that affects each device (inside a perimeter, or within wildfires.nearbyMiles),
   // for the popup's Site Info banner.
   const wildfireNearbyMiles = config.wildfires?.nearbyMiles ?? 0
   const devicesWithWildfires = useMemo(() => {
-    if (wildfires.length === 0) return devicesWithOutages
+    if (!wildfiresLayerOn || wildfires.length === 0) return devicesWithOutages
     const map = correlateWildfiresToDevices(devicesWithOutages, wildfires, wildfireNearbyMiles)
     return devicesWithOutages.map((d) => ({ ...d, wildfire: map.get(d.id) || null }))
-  }, [devicesWithOutages, wildfires, wildfireNearbyMiles])
+  }, [devicesWithOutages, wildfires, wildfireNearbyMiles, wildfiresLayerOn])
 
   // Attach NCM compliance to each device for the marker ring and the popup's
   // Compliance tab. Absent entirely (no `ncm` field) when NCM isn't configured.
@@ -896,6 +902,8 @@ export default function App() {
           }}
         />
         <DevicesOverlayWatcher onChange={setDevicesLayerOn} />
+        <EnvOverlayWatcher prefix="Power Outages" onChange={setOutagesLayerOn} />
+        {config.wildfires && <EnvOverlayWatcher prefix="Wildfires" onChange={setWildfiresLayerOn} />}
         <TunnelOverlayWatcher onChange={setTunnelLayerOn} />
         {config.showAppNetaPaths && <AppNetaOverlayWatcher onChange={setAppnetaLayerOn} />}
         {ncmAvailable && <NcmFilterOverlayWatcher onChange={setNcmFilterOn} />}
@@ -1102,6 +1110,23 @@ function LayerPrefsReset() {
     })
     return () => added.forEach((btn) => btn.remove())
   }, [map])
+  return null
+}
+
+/** Same pattern as TunnelOverlayWatcher, for an Env-menu overlay named by its label prefix. */
+function EnvOverlayWatcher({ prefix, onChange }) {
+  const map = useMap()
+  useEffect(() => {
+    const matches = (e) => typeof e?.name === 'string' && e.name.startsWith(prefix)
+    const onAdd = (e) => { if (matches(e)) onChange(true) }
+    const onRemove = (e) => { if (matches(e)) onChange(false) }
+    map.on('overlayadd', onAdd)
+    map.on('overlayremove', onRemove)
+    return () => {
+      map.off('overlayadd', onAdd)
+      map.off('overlayremove', onRemove)
+    }
+  }, [map, prefix, onChange])
   return null
 }
 

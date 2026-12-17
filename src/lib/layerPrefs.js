@@ -3,7 +3,8 @@
  * user's changes.
  *
  * Precedence, lowest to highest:
- *   1. BUILT_IN_DEFAULTS            — Weather Radar and Devices on, the rest off.
+ *   1. BUILT_IN_DEFAULTS            — Weather Radar, Power Outages, Wildfires and
+ *                                     Devices on, the rest off.
  *   2. runtime-config.json
  *      `defaultLayers`              — the administrator's default for everyone.
  *   3. localStorage                 — this browser's own last choices, saved
@@ -69,8 +70,10 @@ export const BUILT_IN_DEFAULTS = {
   wind: false,
   clouds: false,
   radar: true,
-  outages: false,
-  wildfires: false,
+  // On: these two checkboxes also decide whether device popups show their warnings,
+  // so off would hide every power-outage and wildfire warning from a new user.
+  outages: true,
+  wildfires: true,
   devices: true,
   tunnels: false,
   appneta: false,

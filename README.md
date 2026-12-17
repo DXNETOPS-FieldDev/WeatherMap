@@ -605,7 +605,9 @@ The starting layers come from the `defaultLayers` block in
 `runtime-config.json`, in the deployed WeatherMap folder on the Portal
 server. Set a layer to `true` to have it on when someone opens
 WeatherMap for the first time (or after they click Reset to defaults).
-WeatherMap ships with Weather Radar and Devices on. For example, to
+WeatherMap ships with Weather Radar, Power Outages, Wildfires and Devices
+on. Power Outages and Wildfires also decide whether device popups warn about
+them: untick one and its warnings leave the popups too. For example, to
 also show SD-WAN tunnels by default:
 
 ```json
@@ -615,7 +617,8 @@ also show SD-WAN tunnels by default:
   "wind": false,
   "clouds": false,
   "radar": true,
-  "outages": false,
+  "outages": true,
+  "wildfires": true,
   "devices": true,
   "tunnels": true,
   "appneta": false,

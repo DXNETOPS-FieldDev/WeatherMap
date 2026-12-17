@@ -538,8 +538,8 @@ rebuild.
 starting state from three sources. Each one overrides the one before
 it:
 
-1. **Built-in defaults** — Weather Radar and Devices on, everything else
-   off. This applies if `defaultLayers` is missing (for example, if you
+1. **Built-in defaults** — Weather Radar, Power Outages, Wildfires and
+   Devices on, everything else off. This applies if `defaultLayers` is missing (for example, if you
    restored a `runtime-config.json` from an older release). Releases
    before v1.1.6 started with Precipitation instead of radar; radar is
    free and needs no key, Precipitation needs an OpenWeatherMap key.
@@ -588,6 +588,10 @@ point of remembering them.
 | `ncmFilter` | Network | Non-Compliant Devices |
 
 **Rules to know:**
+- **`outages` and `wildfires` also control the popup warnings.** Unticked,
+  a device's popup no longer says "possible power outage" or names a
+  nearby wildfire. Both ship `true` for that reason; set one to `false`
+  only if you want neither its map layer nor its warnings by default.
 - **Only `true` and `false` count.** A misspelled key, or a value like
   `"yes"` or `1`, is ignored and that layer keeps its built-in default.
   This keeps a typo from breaking the map — but it also means a typo

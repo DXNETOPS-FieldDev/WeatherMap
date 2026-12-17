@@ -19,7 +19,8 @@ feed directly. This brief is deliberately candid about what the feature does **n
 3. **A popup per fire**: name and state, acres, % contained, discovery date and last update. Canadian fires
    show the agency's fire number and province (or Parks Canada), size in hectares with acres in brackets, the
    stage of control (out of control, being held, under control) and the last update.
-4. **A banner in a device's Site Info popup** when it is affected:
+4. **A banner in a device's Site Info popup** when it is affected, while the Wildfires checkbox is ticked (it is by
+   default; unticked, the popups don't mention fires):
    > 🔥 **Inside an active wildfire perimeter** — Tedford (AL) · 10 acres · Discovered Nov 15, 2026 · updated Nov 17, 2026
 
    or, with `nearbyMiles` set:
