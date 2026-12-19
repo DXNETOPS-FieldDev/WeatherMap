@@ -628,7 +628,10 @@ point of remembering them.
 ### ISP outages (`ispOutages`) — proof of concept
 
 **What it answers.** "Is my site's ISP down?" — for sites whose
-internet providers you list. It is off until you enable it.
+internet providers you list, or that WeatherMap finds on your WAN
+interfaces or AppNeta paths (see
+[Finding the ISPs automatically](#finding-the-isps-automatically)). It is
+off until you enable it.
 
 **Where the data comes from.** [IODA](https://ioda.inetintel.cc.gatech.edu/),
 a research project at Georgia Tech that watches every network on the
@@ -638,8 +641,9 @@ CSP must allow `https://api.ioda.inetintel.cc.gatech.edu` in
 `connect-src` (see [Origins WeatherMap needs](#origins-weathermap-needs)).
 
 **How to enable it.** In `runtime-config.json`, set `enabled` to `true`
-and list your sites. Each site entry says which devices it covers and
-which networks (by AS number) serve them:
+and list your sites, switch on one of the automatic sources, or both.
+Each site entry says which devices it covers and which networks (by AS
+number) serve them:
 
 ```json
 "ispOutages": {
@@ -670,8 +674,59 @@ circuit paperwork. You can also search IODA by name, for example:
 every network with that name (30 for Comcast), so confirm with the
 provider which one your circuits are on.
 
+#### Finding the ISPs automatically
+
+Two optional sources add ISPs without a `sites` entry. Each one ties an
+ISP to **the one device that carries it** — the edge router with the
+tagged WAN interface, or the AppNeta Monitoring Point. Other devices at
+the same site (switches, access points) show no ISP information. Both are
+off by default, and they add to `sites`; they don't replace it.
+
+```json
+"ispOutages": {
+  "enabled": true,
+  "sites": [],
+  "fromInterfaces": {
+    "attribute": "0x12c03",
+    "names": { "Comcast": 7922, "AT&T": 7018, "Verizon": 701 }
+  },
+  "fromAppNeta": true
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `fromInterfaces.attribute` | The Spectrum attribute that holds the ISP, as a hex id (`0x…`): for example `0x12c03` (User Asset Description), `0x11f7e` (ifAlias), or a custom attribute. WeatherMap reads it on every model in Spectrum (one query per refresh) and keeps the values on the map's devices and their interfaces. Anything that isn't a `0x…` id is refused. `null` switches this source off. |
+| `fromInterfaces.names` | Optional. Provider names to look for when a value has no AS number, each with its AS number. A name only matches as a whole word, not case-sensitive (`"Comcast"` matches "WAN - comcast circuit 81-552"; `"ATT"` does not match "Seattle"). |
+| `fromAppNeta` | `true` to use AppNeta: for each Monitoring Point on the map, WeatherMap reads the latest traceroute of its paths and takes the **first hop on a public network** — the ISP its traffic actually leaves through. |
+
+**Writing the ISP on an interface.** Any text that contains the AS number
+works; the convention used in the lab is `ISP: Comcast (AS7922)`. The
+words just before the AS number become the name shown. Several ISPs can
+share one value (`Comcast AS7922; AT&T AS7018`). Without an AS number,
+the value is matched against `names`. Spectrum names interface models
+`<device>_<interface>`, which is how a value is tied to its router; a
+value on the device model itself also counts.
+
+**AppNeta.** Traffic from one Monitoring Point can leave through different
+ISPs on different paths (a site with broadband and wireless), so
+WeatherMap traces one path per Monitoring Point and AppNeta ISP name — at
+most 40 paths per refresh, each costing two AppNeta requests. Paths with
+no traceroute, or whose route never reaches a public network (internal
+targets), add nothing. Monitoring Points are drawn by the AppNeta layer,
+so their ISP status shows in the **bullseye popup**, not on a device
+marker. The name shown is the network's own (for example *Level 3
+Parent* for Lumen). This needs the `appneta-proxy.jsp` shipped with this
+version, which allows the two traceroute requests.
+
+**In the popup** each ISP found this way says where it came from:
+*Comcast (AS7922, WAN vni-0/0.0)*, *Level 3 Parent (AS3549, AppNeta first
+hop)*. If a source can't be reached, the others still work and the
+browser console says which one failed.
+
 **What operators see.**
-- **Popup, Site Info tab** — for every device with ISPs listed, one of:
+- **Popup, Site Info tab** — for every device with ISPs listed or found
+  (the AppNeta bullseye popup for Monitoring Points), one of:
   - *ISP outage reported*: each affected provider, the region
     ("Illinois", "United States", or "network-wide"), since when, how
     far the network's signal fell, and which IODA sources saw it;

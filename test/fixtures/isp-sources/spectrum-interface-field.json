@@ -1,0 +1,126 @@
+{
+ "_note": "REAL Spectrum POST restful/models responses, captured 2026-12-18 from the lab Spectrum: a has-pcre \".+\" search on 0x12c03 (User Asset Description) requesting 0x1006e, and the same search on an attribute that is empty everywhere (0x12bfb). Router names replaced by EDGE-N-<City>; nothing else edited.",
+ "withValues": {
+  "model-response-list": {
+   "@total-models": 8,
+   "@throttle": 8,
+   "@error": "EndOfResults",
+   "model-responses": {
+    "model": [
+     {
+      "@mh": "0x1002590",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-3-SanFrancisco_vni-0/1.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: AT&T (AS7018)"
+       }
+      ]
+     },
+     {
+      "@mh": "0x1000330",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-4-Atlanta_vni-0/0.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: Comcast (AS7922)"
+       }
+      ]
+     },
+     {
+      "@mh": "0x1000332",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-4-Atlanta_vni-0/1.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: AT&T (AS7018)"
+       }
+      ]
+     },
+     {
+      "@mh": "0x1011c87",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-2-Seattle_vni-0/0.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: Comcast (AS7922)"
+       }
+      ]
+     },
+     {
+      "@mh": "0x1011c89",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-2-Seattle_vni-0/1.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: AT&T (AS7018)"
+       }
+      ]
+     },
+     {
+      "@mh": "0x100257a",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-1-NewYorkCity_vni-0/0.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: Comcast (AS7922)"
+       }
+      ]
+     },
+     {
+      "@mh": "0x100257c",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-1-NewYorkCity_vni-0/1.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: AT&T (AS7018)"
+       }
+      ]
+     },
+     {
+      "@mh": "0x100258e",
+      "attribute": [
+       {
+        "@id": "0x1006e",
+        "$": "EDGE-3-SanFrancisco_vni-0/0.0"
+       },
+       {
+        "@id": "0x12c03",
+        "$": "ISP: Comcast (AS7922)"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "noValues": {
+  "model-response-list": {
+   "@total-models": 0,
+   "@throttle": 0,
+   "@error": "EndOfResults",
+   "model-responses": ""
+  }
+ }
+}

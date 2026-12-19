@@ -63,7 +63,9 @@ up another tool."*
   device within a set distance of a fire. See [Wildfires](WILDFIRES.md).
 - **ISP outage check** *(proof of concept, off by default)* — answers
   "is my site's ISP down?". You list which internet providers serve
-  which sites; WeatherMap asks the IODA research project (Georgia Tech)
+  which sites, or WeatherMap finds them on a Spectrum interface field
+  (e.g. `ISP: Comcast (AS7922)` on the WAN interface) or from the first
+  public hop of AppNeta paths; WeatherMap asks the IODA research project (Georgia Tech)
   every 15 minutes whether those networks have an outage, nationwide or
   in the site's state or province. An affected site gets a purple
   square on its marker (and on the cluster bubble it sits in), and its

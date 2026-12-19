@@ -131,7 +131,7 @@ export function recentlyRecovered(events, { now, withinMs }) {
     .sort((a, b) => b.end - a.end)
 }
 
-function toAsn(v) {
+export function toAsn(v) {
   if (typeof v === 'number') return Number.isInteger(v) && v > 0 ? v : null
   const m = /^\s*(?:AS)?(\d+)\s*$/i.exec(String(v ?? ''))
   return m ? Number(m[1]) : null

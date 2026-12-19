@@ -21,6 +21,8 @@
   URL shape:
     /pc/apps/user/WeatherMap/appneta-proxy.jsp?path=v3/path
     /pc/apps/user/WeatherMap/appneta-proxy.jsp?path=v3/path/data&from=...&to=...
+    /pc/apps/user/WeatherMap/appneta-proxy.jsp?path=v3/path/<id>/traceRoute       (ISP outages, first hop)
+    /pc/apps/user/WeatherMap/appneta-proxy.jsp?path=v3/traceRoute/<id>/<recordTime>
     /pc/apps/user/WeatherMap/appneta-proxy.jsp?path=v4/networkPath
     /pc/apps/user/WeatherMap/appneta-proxy.jsp?path=v4/monitoringPoint
 
@@ -47,7 +49,7 @@
     // Whitelist scoped to the endpoints the App View actually consumes.
     // v3 path inventory + bulk metrics, plus per-path lookups. v4 inventory.
     private static final Pattern ALLOWED_PATH = Pattern.compile(
-        "^(v3/path(/data)?|v3/path/\\d+(/data)?|v4/networkPath(/\\d+)?|v4/monitoringPoint(/\\d+)?)$");
+        "^(v3/path(/data)?|v3/path/\\d+(/data|/traceRoute)?|v3/traceRoute/\\d+/\\d+|v4/networkPath(/\\d+)?|v4/monitoringPoint(/\\d+)?)$");
     private static final Set<String> ALLOWED_METHODS =
         new HashSet<>(Arrays.asList("GET"));
 

@@ -2,6 +2,7 @@ import { LayerGroup, Marker, Polyline, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import { getConfig } from '../lib/config.js'
 import { targetPopupRows, anchorSharesMpSpot, groupBySpot } from '../lib/appnetaTargets.js'
+import IspStatus from './IspStatus.jsx'
 
 // Target-anchor marker — used for the non-MP endpoints of AppNeta paths
 // (ISP labels like "chicago-isp-1", public hostnames like "web.mydomain.com",
@@ -152,6 +153,7 @@ function curvedPath(src, dst, controlMag, segments = 20) {
  * Props:
  *   paths       normalized path records from src/api/appneta.js
  *   appnetaMps  MP devices from fetchAppNetaMpDevices()
+ *   ispById     MP id → ISP status (src/api/ispOutages.js ispStatusForDevices), when ISP outages are on
  */
 // A PC link opened in a new tab, or plain text when there is no PC page to open.
 function LinkOrText({ href, text }) {
@@ -163,7 +165,7 @@ function LinkOrText({ href, text }) {
   )
 }
 
-export default function AppNetaLayer({ paths, appnetaMps, targetRecords = new Map() }) {
+export default function AppNetaLayer({ paths, appnetaMps, targetRecords = new Map(), ispById = null }) {
   // Never early-return — keep the LayerGroup mounted even when paths/MPs
   // filter to empty. Returning null caused react-leaflet's Overlay to lose
   // track of the layer, so re-checking an MP in the legend (which would
@@ -215,6 +217,7 @@ export default function AppNetaLayer({ paths, appnetaMps, targetRecords = new Ma
                   <br />
                   <small>AppNeta Monitoring Point</small>
                   {m.ip && <><br /><small>{m.ip}</small></>}
+                  {ispById?.get(m.id) && <IspStatus isp={ispById.get(m.id)} />}
                 </div>
               ))}
             </div>
