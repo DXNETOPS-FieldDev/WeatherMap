@@ -14,6 +14,9 @@ import { fetchRadarFrames } from './api/rainviewer.js'
 import { fetchNcmCompliance, ncmConfig } from './api/ncm.js'
 import { ncmInfoForDevice, nonCompliantDevices } from './lib/ncm-compliance.js'
 import { fetchIspOutages, ispOutageCount, ispStatusForDevices, parseIspSites, regionForDevice } from './api/ispOutages.js'
+import { discoverIspSites } from './api/ispSources.js'
+import { searchModelsWithAttribute } from './api/spectrum.js'
+import { fetchAppNetaJson } from './api/appneta.js'
 import { parseRegions, regionForPoint } from './lib/regions.js'
 import { getConfig } from './lib/config.js'
 import { refreshIntervalMs } from './lib/refresh.js'
@@ -341,17 +344,21 @@ export default function App() {
     return () => { cancelled = true; clearInterval(timer) }
   }, [params.debug])
 
-  // ISP outages (IODA) for the sites listed in runtime-config.json `ispOutages.sites`. Off unless enabled
-  // there with at least one site. The US/Canada region boundaries (300 KB) are loaded only then. Like the
-  // other outside feeds, a failure never blocks the map: the popups say ISP data is unavailable instead.
+  // ISP outages (IODA) for the sites listed in runtime-config.json `ispOutages.sites`, plus the ISPs found on
+  // Spectrum interfaces (`fromInterfaces.attribute`) and on AppNeta first hops (`fromAppNeta`), each tied to
+  // the one device that carries it (src/api/ispSources.js). Off unless enabled there with a site or a source.
+  // The US/Canada region boundaries (300 KB) are loaded only then. Like the other outside feeds, a failure
+  // never blocks the map: the popups say ISP data is unavailable instead.
   const ispSites = useMemo(() => parseIspSites(config.ispOutages?.sites), [config.ispOutages])
-  const ispEnabled = Boolean(config.ispOutages?.enabled) && ispSites.length > 0 && !params.debug
+  const ispSourcesOn = Boolean(config.ispOutages?.fromInterfaces?.attribute) || config.ispOutages?.fromAppNeta === true
+  const ispEnabled = Boolean(config.ispOutages?.enabled) && (ispSites.length > 0 || ispSourcesOn) && !params.debug
   // "ISP Outages" in the Env menu, offered only when ISP outages are configured. Unticked, WeatherMap shows
   // no ISP information at all (no popup line, hover line or marker square) and doesn't ask IODA; ticking it
   // fetches straight away.
   const [ispLayerOn, setIspLayerOn] = useState(initialLayers.ispOutages)
   const [ispRegions, setIspRegions] = useState(null)
-  // null until the first answer; then { outages, recovered, at } or { error }.
+  // null until the first answer; then { outages, recovered, sites, at } or { error, sites }. `sites` = the
+  // configured ones plus those the sources found this time.
   const [ispData, setIspData] = useState(null)
   useEffect(() => {
     if (!ispEnabled) return
@@ -371,23 +378,33 @@ export default function App() {
     [ispSites, ispRegions],
   )
   // Re-queried when devices are added, removed or moved, and every ispOutages.refreshIntervalMs (default 15 min).
+  // AppNeta Monitoring Points are not in `devices` (they are drawn by the AppNeta layer), so they are added here.
   useEffect(() => {
-    if (!ispEnabled || !ispLayerOn || ispRegions === null || stableDevices.length === 0) return
+    const ispDevices = [...stableDevices, ...appnetaMps]
+    if (!ispEnabled || !ispLayerOn || ispRegions === null || ispDevices.length === 0) return
     let cancelled = false
-    const load = () => {
-      const lookup = (d) => regionForPoint(ispRegions, d.longitude, d.latitude)
-      fetchIspOutages({ devices: stableDevices, sites: ispSites, regions: ispRegions, lookup })
-        .then((r) => { if (!cancelled) setIspData({ ...r, at: Date.now() }) })
-        .catch((e) => {
-          console.warn('ISP outage fetch failed:', e.message)
-          if (!cancelled) setIspData({ error: e.message })
-        })
+    const load = async () => {
+      let sites = ispSites
+      try {
+        if (ispSourcesOn) {
+          const found = await discoverIspSites({ devices: ispDevices, config: config.ispOutages,
+            spectrumSearch: searchModelsWithAttribute, appnetaJson: fetchAppNetaJson })
+          for (const e of found.errors) console.warn('ISP source failed:', e)
+          sites = [...ispSites, ...found.sites]
+        }
+        const lookup = (d) => regionForPoint(ispRegions, d.longitude, d.latitude)
+        const r = await fetchIspOutages({ devices: ispDevices, sites, regions: ispRegions, lookup })
+        if (!cancelled) setIspData({ ...r, sites, at: Date.now() })
+      } catch (e) {
+        console.warn('ISP outage fetch failed:', e.message)
+        if (!cancelled) setIspData({ error: e.message, sites })
+      }
     }
     load()
     const ms = refreshIntervalMs(config.ispOutages?.refreshIntervalMs, 900000)
     const timer = ms ? setInterval(load, ms) : null
     return () => { cancelled = true; if (timer) clearInterval(timer) }
-  }, [ispEnabled, ispLayerOn, ispRegions, ispSites, stableDevices, config.ispOutages?.refreshIntervalMs])
+  }, [ispEnabled, ispLayerOn, ispRegions, ispSites, ispSourcesOn, stableDevices, appnetaMps, config.ispOutages])
 
   // RainViewer radar frames — independent of devices/alarms. Non-fatal on
   // failure: the overlay just shows nothing rather than blocking the map.
@@ -476,10 +493,15 @@ export default function App() {
   // ISP configured, and for every device until IODA first answers.
   const devicesWithIsp = useMemo(() => {
     if (!ispEnabled || !ispLayerOn || !ispData) return devicesWithNcm
-    const status = ispStatusForDevices(devicesWithNcm, ispData, ispSites, ispRegionOf)
+    const status = ispStatusForDevices(devicesWithNcm, ispData, ispData.sites || ispSites, ispRegionOf)
     if (status.size === 0) return devicesWithNcm
     return devicesWithNcm.map((d) => (status.has(d.id) ? { ...d, isp: status.get(d.id) } : d))
   }, [devicesWithNcm, ispEnabled, ispLayerOn, ispData, ispSites, ispRegionOf])
+  // The same for AppNeta Monitoring Points, shown in their bullseye popup.
+  const appnetaMpIsp = useMemo(() => {
+    if (!ispEnabled || !ispLayerOn || !ispData) return null
+    return ispStatusForDevices(appnetaMps, ispData, ispData.sites || ispSites, ispRegionOf)
+  }, [appnetaMps, ispEnabled, ispLayerOn, ispData, ispSites, ispRegionOf])
 
   // SD-WAN tunnels — fetched after devices land so we can constrain the
   // query to tunnels whose endpoints are both on the map. Refreshes on an
@@ -754,7 +776,7 @@ export default function App() {
     ? 'ISP Outages'
     : ispData?.error
     ? 'ISP Outages (unavailable)'
-    : `ISP Outages${ispData ? ` (${ispOutageCount(displayedDevices)})` : ''}`
+    : `ISP Outages${ispData ? ` (${ispOutageCount([...displayedDevices, ...[...(appnetaMpIsp?.values() || [])].map((isp) => ({ isp }))])})` : ''}`
   useOverlayLabels(networkControlRef, {
     'Devices': devicesLabel,
     'SD-WAN Tunnels': tunnelsLabel,
@@ -908,6 +930,7 @@ export default function App() {
                 paths={visibleAppnetaPaths}
                 appnetaMps={visibleAppnetaMps}
                 targetRecords={appnetaRecords}
+                ispById={appnetaMpIsp}
               />
             </Overlay>
           )}

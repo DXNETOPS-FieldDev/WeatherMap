@@ -23,7 +23,12 @@
   "ispOutages": {
     "enabled": false,
     "refreshIntervalMs": 900000,
-    "sites": []
+    "sites": [],
+    "fromInterfaces": {
+      "attribute": null,
+      "names": {}
+    },
+    "fromAppNeta": false
   },
   "rainviewer": {
     "refreshIntervalMs": 600000

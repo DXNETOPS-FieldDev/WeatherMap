@@ -280,3 +280,30 @@ function escapeXml(s) {
     '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;',
   }[c]))
 }
+
+/**
+ * Every Spectrum model with a value in attribute `attr` (a "0x…" id, checked by the caller): POST restful/models
+ * with a has-pcre ".+" filter, asking for the model name and `attr`. Used for ISPs written on interfaces
+ * (src/api/ispSources.js). Returns the raw JSON; a search with no hits has "model-responses": "".
+ */
+export async function searchModelsWithAttribute(attr) {
+  if (!/^0x[0-9a-f]+$/i.test(attr)) throw new Error(`not a Spectrum attribute id: ${attr}`)
+  const body =
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<rs:model-request throttlesize="5000"' +
+    ' xmlns:rs="http://www.ca.com/spectrum/restful/schema/request">' +
+    '<rs:target-models><rs:models-search>' +
+    '<rs:search-criteria xmlns="http://www.ca.com/spectrum/restful/schema/filter">' +
+    `<filtered-models><has-pcre><attribute id="${attr}"><value>.+</value></attribute></has-pcre></filtered-models>` +
+    '</rs:search-criteria>' +
+    '</rs:models-search></rs:target-models>' +
+    `<rs:requested-attribute id="0x1006e"/><rs:requested-attribute id="${attr}"/>` +
+    '</rs:model-request>'
+  const response = await fetch(spectrumUrl('restful/models'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/xml', Accept: 'application/json' },
+    body,
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response.json()
+}

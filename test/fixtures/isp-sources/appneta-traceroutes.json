@@ -1,0 +1,1783 @@
+{
+ "_note": "REAL AppNeta v3 responses, captured 2026-12-18 from the lab org: path inventory (selected fields) and, for four paths, GET v3/path/{id}/traceRoute plus GET v3/traceRoute/{id}/{latest recordTime}. Monitoring point names replaced by MP-<City>; every IP replaced (private -> 10.0.0.n, public -> 203.0.113.n) and hop names set to the replaced IP; network type/asn/name, hop numbers and times untouched. Traces: {\"308108\": \"MP-Miami / Lumen\", \"308111\": \"MP-SanFran / AT&T Internet\", \"380411\": \"MP-SanFran / None\", \"310541\": \"MP-Phoenix / None\"} One ispName naming a company (not an ISP) replaced by \"Example Corp\".",
+ "paths": [
+  {
+   "id": 308108,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308110,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308111,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308112,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308113,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308115,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308116,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308117,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308119,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308120,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308121,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308123,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Business",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308124,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308125,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308126,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308127,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308129,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308130,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308131,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308132,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308134,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308136,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308137,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308138,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308139,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308141,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308142,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308143,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308144,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308145,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308147,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308148,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308149,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308150,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308151,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308153,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308154,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308155,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308156,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308157,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308159,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308160,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308161,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308162,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308164,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308165,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308166,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308168,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308169,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308170,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308171,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308173,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308174,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308175,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308176,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308177,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308178,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308179,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308180,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308181,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308189,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308191,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308275,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308366,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308367,
+   "sourceAppliance": "MP-other-7",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308627,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308629,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308631,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308632,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308633,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308634,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308635,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308636,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308637,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308638,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308639,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308640,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308653,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308654,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308655,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308656,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308657,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308658,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308899,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 308935,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309095,
+   "sourceAppliance": "MP-other-7",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309179,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309194,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309195,
+   "sourceAppliance": "MP-other-8",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309425,
+   "sourceAppliance": "MP-Nashville",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309574,
+   "sourceAppliance": "MP-Denver",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309577,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": null,
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309614,
+   "sourceAppliance": "MP-Houston",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309615,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309616,
+   "sourceAppliance": "MP-Chicago",
+   "ispName": "AT&T Data Communications Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309617,
+   "sourceAppliance": "MP-Denver",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309618,
+   "sourceAppliance": "MP-Denver",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309695,
+   "sourceAppliance": "MP-Nashville",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309819,
+   "sourceAppliance": "MP-other-11",
+   "ispName": null,
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309820,
+   "sourceAppliance": "MP-other-12",
+   "ispName": "Example Corp",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309821,
+   "sourceAppliance": "MP-other-13",
+   "ispName": "Microsoft Azure",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309879,
+   "sourceAppliance": "MP-Denver",
+   "ispName": "AT&T Internet",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309930,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309931,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309932,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309933,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309934,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309935,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309936,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309937,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309938,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 309940,
+   "sourceAppliance": "MP-other-14",
+   "ispName": "Verizon Internet Services",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310540,
+   "sourceAppliance": "MP-KansasCity",
+   "ispName": null,
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310541,
+   "sourceAppliance": "MP-Phoenix",
+   "ispName": null,
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310542,
+   "sourceAppliance": "MP-KansasCity",
+   "ispName": "CenturyLink",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310543,
+   "sourceAppliance": "MP-SaltLakeCity",
+   "ispName": null,
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310544,
+   "sourceAppliance": "MP-SaltLakeCity",
+   "ispName": null,
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310545,
+   "sourceAppliance": "MP-Phoenix",
+   "ispName": "AT&T Wireless",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310546,
+   "sourceAppliance": "MP-SaltLakeCity",
+   "ispName": "Google",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310547,
+   "sourceAppliance": "MP-Phoenix",
+   "ispName": "Cloudflare",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310548,
+   "sourceAppliance": "MP-KansasCity",
+   "ispName": "Cloudflare",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310954,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 310955,
+   "sourceAppliance": "MP-NewYork",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 380410,
+   "sourceAppliance": "MP-Seattle",
+   "ispName": null,
+   "networkType": "LAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 380411,
+   "sourceAppliance": "MP-SanFran",
+   "ispName": null,
+   "networkType": "LAN",
+   "disabled": false,
+   "monitoringStatus": null
+  },
+  {
+   "id": 380421,
+   "sourceAppliance": "MP-Miami",
+   "ispName": "Lumen",
+   "networkType": "WAN",
+   "disabled": false,
+   "monitoringStatus": null
+  }
+ ],
+ "traces": {
+  "308108": {
+   "list": [
+    {
+     "traceRouteRecordTimes": [
+      1797442035389
+     ],
+     "numHops": 7,
+     "recentRtt": 3.061,
+     "avgRtt": 3.061,
+     "lastSeen": 1797442035389,
+     "duration": 3387,
+     "occurrences": 1
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797442029500
+     ],
+     "numHops": 8,
+     "recentRtt": 3.215,
+     "avgRtt": 3.215,
+     "lastSeen": 1797442029500,
+     "duration": 1,
+     "occurrences": 1
+    }
+   ],
+   "detail": {
+    "seqId": 54411,
+    "pathId": 308108,
+    "recordTime": 1797442035389,
+    "appliance": {
+     "hostname": null,
+     "localIp": "10.0.0.1",
+     "network": {
+      "type": "private",
+      "asn": 0,
+      "prefix": "",
+      "name": "",
+      "country": "",
+      "ixCountry": "",
+      "ixName": ""
+     },
+     "isWebMonitor": false
+    },
+    "seqName": "MP-Miami",
+    "seqIp": "10.0.0.1",
+    "targetName": "target",
+    "target": {
+     "network": {
+      "type": "private",
+      "asn": 0,
+      "prefix": "",
+      "name": "",
+      "country": "",
+      "ixCountry": "",
+      "ixName": ""
+     },
+     "ip": "10.0.0.2"
+    },
+    "connLoss": true,
+    "protocol": "tcp",
+    "hops": [
+     {
+      "name": "10.0.0.3",
+      "ipAddress": "10.0.0.3",
+      "hopNumber": 1,
+      "rtt": 1.656,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "10.0.0.4",
+      "ipAddress": "10.0.0.4",
+      "hopNumber": 2,
+      "rtt": 2.291,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.5",
+      "ipAddress": "203.0.113.5",
+      "hopNumber": 3,
+      "rtt": 2.614,
+      "network": {
+       "type": "public",
+       "asn": 3549,
+       "prefix": "173.226.0.0/15",
+       "name": "Level 3 Parent",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.6",
+      "ipAddress": "203.0.113.6",
+      "hopNumber": 4,
+      "rtt": 3.036,
+      "network": {
+       "type": "public",
+       "asn": 3356,
+       "prefix": "166.90.0.0/16",
+       "name": "Level 3 Parent",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.7",
+      "ipAddress": "203.0.113.7",
+      "hopNumber": 5,
+      "rtt": 2.828,
+      "network": {
+       "type": "public",
+       "asn": 3356,
+       "prefix": "131.119.0.0/16",
+       "name": "Level 3 Parent",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.8",
+      "ipAddress": "203.0.113.8",
+      "hopNumber": 6,
+      "rtt": 3.006,
+      "network": {
+       "type": "public",
+       "asn": 2386,
+       "prefix": "143.61.147.0/24",
+       "name": "AT&T Enterprises",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.9",
+      "ipAddress": "203.0.113.9",
+      "hopNumber": 7,
+      "rtt": 3.061,
+      "network": {
+       "type": "public",
+       "asn": 2386,
+       "prefix": "143.61.147.0/24",
+       "name": "AT&T Enterprises",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     }
+    ]
+   }
+  },
+  "308111": {
+   "list": [
+    {
+     "traceRouteRecordTimes": [
+      1797640118743,
+      1797636215627,
+      1797623615823,
+      1797613114110,
+      1797551003491,
+      1797514397564,
+      1797511997150,
+      1797509896931,
+      1797507496522,
+      1797505396219,
+      1797482592222,
+      1797480191861,
+      1797478091526,
+      1797476891300,
+      1797475691038,
+      1797473590590,
+      1797472390389,
+      1797471790284,
+      1797460086256,
+      1797457688780,
+      1797455885259,
+      1797453784998,
+      1797451684556,
+      1797442023580,
+      1797442021537,
+      1797442021077
+     ],
+     "numHops": 8,
+     "recentRtt": 3.146,
+     "avgRtt": 2.855962,
+     "lastSeen": 1797640118743,
+     "duration": 85,
+     "occurrences": 26
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797639818848,
+      1797464289655
+     ],
+     "numHops": 3,
+     "recentRtt": 2.607,
+     "avgRtt": 2.066,
+     "lastSeen": 1797639818848,
+     "duration": 4,
+     "occurrences": 2
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797638919605,
+      1797635318021,
+      1797623315891,
+      1797612214032,
+      1797550703502,
+      1797550104733,
+      1797546803717,
+      1797514097777,
+      1797511697156,
+      1797509296952,
+      1797507196567,
+      1797502095877,
+      1797497295239,
+      1797483192482,
+      1797481692168,
+      1797479591847,
+      1797477191567,
+      1797476291236,
+      1797475090861,
+      1797472990615,
+      1797472090462,
+      1797470590444
+     ],
+     "numHops": 7,
+     "recentRtt": 3.25,
+     "avgRtt": 2.7681367,
+     "lastSeen": 1797638919605,
+     "duration": 14,
+     "occurrences": 22
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797638619628
+     ],
+     "numHops": 6,
+     "recentRtt": 3.174,
+     "avgRtt": 3.174,
+     "lastSeen": 1797638619628,
+     "duration": 4,
+     "occurrences": 1
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797635916401,
+      1797459786253
+     ],
+     "numHops": 4,
+     "recentRtt": 2.451,
+     "avgRtt": 2.217,
+     "lastSeen": 1797635916401,
+     "duration": 4,
+     "occurrences": 2
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797550403766
+     ],
+     "numHops": 6,
+     "recentRtt": 2.516,
+     "avgRtt": 2.516,
+     "lastSeen": 1797550403766,
+     "duration": 4,
+     "occurrences": 1
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797549504975,
+      1797547104648,
+      1797501196173,
+      1797499695880,
+      1797498495665,
+      1797497595532,
+      1797496695328,
+      1797494895017,
+      1797465189674,
+      1797464589546,
+      1797462189158,
+      1797456788481,
+      1797456188116,
+      1797455585435,
+      1797453485262,
+      1797451384969,
+      1797448984551
+     ],
+     "numHops": 1,
+     "recentRtt": 1.284,
+     "avgRtt": 1.2679411,
+     "lastSeen": 1797549504975,
+     "duration": 9,
+     "occurrences": 17
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797548304708
+     ],
+     "numHops": 7,
+     "recentRtt": 2.79,
+     "avgRtt": 2.79,
+     "lastSeen": 1797548304708,
+     "duration": 20,
+     "occurrences": 1
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797547704671,
+      1797464889386,
+      1797453187761,
+      1797451687381,
+      1797448987173
+     ],
+     "numHops": 3,
+     "recentRtt": 2.341,
+     "avgRtt": 2.0744,
+     "lastSeen": 1797547704671,
+     "duration": 10,
+     "occurrences": 5
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797547404617,
+      1797452887750
+     ],
+     "numHops": 7,
+     "recentRtt": 3.197,
+     "avgRtt": 2.679,
+     "lastSeen": 1797547404617,
+     "duration": 5,
+     "occurrences": 2
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797501796168,
+      1797498195670,
+      1797455285393
+     ],
+     "numHops": 5,
+     "recentRtt": 2.504,
+     "avgRtt": 2.3673332,
+     "lastSeen": 1797501796168,
+     "duration": 4,
+     "occurrences": 3
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797499995943,
+      1797498795714,
+      1797456488249,
+      1797452885178
+     ],
+     "numHops": 6,
+     "recentRtt": 2.175,
+     "avgRtt": 2.3035002,
+     "lastSeen": 1797499995943,
+     "duration": 20,
+     "occurrences": 4
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797497895504
+     ],
+     "numHops": 6,
+     "recentRtt": 2.597,
+     "avgRtt": 2.597,
+     "lastSeen": 1797497895504,
+     "duration": 5,
+     "occurrences": 1
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797496395221,
+      1797457389004,
+      1797455888194,
+      1797446584146,
+      1797444483854
+     ],
+     "numHops": 2,
+     "recentRtt": 2.262,
+     "avgRtt": 1.8106,
+     "lastSeen": 1797496395221,
+     "duration": 5,
+     "occurrences": 5
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797457088405,
+      1797450187481,
+      1797442085785
+     ],
+     "numHops": 7,
+     "recentRtt": 2.901,
+     "avgRtt": 2.6933334,
+     "lastSeen": 1797457088405,
+     "duration": 5,
+     "occurrences": 3
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797451387392,
+      1797449887136
+     ],
+     "numHops": 4,
+     "recentRtt": 1.864,
+     "avgRtt": 2.245,
+     "lastSeen": 1797451387392,
+     "duration": 4,
+     "occurrences": 2
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797449284297,
+      1797446883930,
+      1797444783669
+     ],
+     "numHops": 8,
+     "recentRtt": 2.266,
+     "avgRtt": 2.4796667,
+     "lastSeen": 1797449284297,
+     "duration": 10,
+     "occurrences": 3
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797442079750
+     ],
+     "numHops": 9,
+     "recentRtt": 3.601,
+     "avgRtt": 3.601,
+     "lastSeen": 1797442079750,
+     "duration": 1,
+     "occurrences": 1
+    }
+   ],
+   "detail": {
+    "seqId": 54415,
+    "pathId": 308111,
+    "recordTime": 1797442021077,
+    "appliance": {
+     "hostname": null,
+     "localIp": "10.0.0.10",
+     "network": {
+      "type": "private",
+      "asn": 0,
+      "prefix": "",
+      "name": "",
+      "country": "",
+      "ixCountry": "",
+      "ixName": ""
+     },
+     "isWebMonitor": false
+    },
+    "seqName": "MP-SanFran",
+    "seqIp": "10.0.0.10",
+    "targetName": "target",
+    "target": {
+     "network": {
+      "type": "private",
+      "asn": 0,
+      "prefix": "",
+      "name": "",
+      "country": "",
+      "ixCountry": "",
+      "ixName": ""
+     },
+     "ip": "10.0.0.2"
+    },
+    "connLoss": true,
+    "protocol": "udp",
+    "hops": [
+     {
+      "name": "10.0.0.11",
+      "ipAddress": "10.0.0.11",
+      "hopNumber": 1,
+      "rtt": 1.184,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "10.0.0.12",
+      "ipAddress": "10.0.0.12",
+      "hopNumber": 2,
+      "rtt": 1.687,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.13",
+      "ipAddress": "203.0.113.13",
+      "hopNumber": 3,
+      "rtt": 2.723,
+      "network": {
+       "type": "public",
+       "asn": 7018,
+       "prefix": "104.0.0.0/12",
+       "name": "AT&T Enterprises",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.14",
+      "ipAddress": "203.0.113.14",
+      "hopNumber": 4,
+      "rtt": 2.107,
+      "network": {
+       "type": "public",
+       "asn": 7018,
+       "prefix": "104.176.0.0/12",
+       "name": "AT&T Enterprises",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.15",
+      "ipAddress": "203.0.113.15",
+      "hopNumber": 5,
+      "rtt": 2.609,
+      "network": {
+       "type": "public",
+       "asn": 7018,
+       "prefix": "104.176.0.0/12",
+       "name": "AT&T Enterprises",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.16",
+      "ipAddress": "203.0.113.16",
+      "hopNumber": 6,
+      "rtt": 2.645,
+      "network": {
+       "type": "public",
+       "asn": 209,
+       "prefix": "199.117.0.0/16",
+       "name": "CenturyLink Communications",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.8",
+      "ipAddress": "203.0.113.8",
+      "hopNumber": 7,
+      "rtt": 2.701,
+      "network": {
+       "type": "public",
+       "asn": 2386,
+       "prefix": "143.61.147.0/24",
+       "name": "AT&T Enterprises",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "203.0.113.9",
+      "ipAddress": "203.0.113.9",
+      "hopNumber": 8,
+      "rtt": 3.3,
+      "network": {
+       "type": "public",
+       "asn": 2386,
+       "prefix": "143.61.147.0/24",
+       "name": "AT&T Enterprises",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     }
+    ]
+   }
+  },
+  "380411": {
+   "list": [
+    {
+     "traceRouteRecordTimes": [
+      1797442088235,
+      1797442085476,
+      1797442082774
+     ],
+     "numHops": 5,
+     "recentRtt": 7.439,
+     "avgRtt": 6.573667,
+     "lastSeen": 1797442088235,
+     "duration": 3386,
+     "occurrences": 3
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797442022779,
+      1797442020256
+     ],
+     "numHops": 6,
+     "recentRtt": 6.21,
+     "avgRtt": 5.2325,
+     "lastSeen": 1797442022779,
+     "duration": 1,
+     "occurrences": 2
+    },
+    {
+     "traceRouteRecordTimes": [
+      1797442020626
+     ],
+     "numHops": 6,
+     "recentRtt": 6.419,
+     "avgRtt": 6.419,
+     "lastSeen": 1797442020626,
+     "duration": 1,
+     "occurrences": 1
+    }
+   ],
+   "detail": {
+    "seqId": 54415,
+    "pathId": 380411,
+    "recordTime": 1797442082774,
+    "appliance": {
+     "hostname": null,
+     "localIp": "10.0.0.10",
+     "network": {
+      "type": "private",
+      "asn": 0,
+      "prefix": "",
+      "name": "",
+      "country": "",
+      "ixCountry": "",
+      "ixName": ""
+     },
+     "isWebMonitor": false
+    },
+    "seqName": "MP-SanFran",
+    "seqIp": "10.0.0.10",
+    "targetName": "target",
+    "target": {
+     "network": {
+      "type": "private",
+      "asn": 0,
+      "prefix": "",
+      "name": "",
+      "country": "",
+      "ixCountry": "",
+      "ixName": ""
+     },
+     "ip": "10.0.0.17"
+    },
+    "connLoss": false,
+    "protocol": "icmp",
+    "hops": [
+     {
+      "name": "10.0.0.11",
+      "ipAddress": "10.0.0.11",
+      "hopNumber": 1,
+      "rtt": 1.351,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "10.0.0.18",
+      "ipAddress": "10.0.0.18",
+      "hopNumber": 2,
+      "rtt": 3.397,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "10.0.0.19",
+      "ipAddress": "10.0.0.19",
+      "hopNumber": 3,
+      "rtt": 3.08,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "10.0.0.20",
+      "ipAddress": "10.0.0.20",
+      "hopNumber": 4,
+      "rtt": 4.068,
+      "network": {
+       "type": "unknown",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     },
+     {
+      "name": "10.0.0.17",
+      "ipAddress": "10.0.0.17",
+      "hopNumber": 5,
+      "rtt": 6.257,
+      "network": {
+       "type": "private",
+       "asn": 0,
+       "prefix": "",
+       "name": "",
+       "country": "",
+       "ixCountry": "",
+       "ixName": ""
+      }
+     }
+    ]
+   }
+  },
+  "310541": {
+   "list": []
+  }
+ }
+}

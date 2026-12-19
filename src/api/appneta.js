@@ -203,3 +203,10 @@ function worst(a, b, kind) {
   if (b == null) return a
   return kind === 'max' ? Math.max(a, b) : Math.min(a, b)
 }
+
+/** GET one AppNeta API path through the proxy (which adds the token and orgId) → parsed JSON. */
+export async function fetchAppNetaJson(path) {
+  const res = await fetch(`./appneta-proxy.jsp?path=${encodeURIComponent(path)}`, { headers: { Accept: 'application/json' } })
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`)
+  return res.json()
+}
