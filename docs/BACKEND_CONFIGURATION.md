@@ -693,10 +693,11 @@ value on the device model itself also counts.
 
 **AppNeta.** Traffic from one Monitoring Point can leave through different
 ISPs on different paths (a site with broadband and wireless), so
-WeatherMap traces one path per Monitoring Point and AppNeta ISP name — at
-most 40 paths per refresh, each costing two AppNeta requests. Paths with
-no traceroute, or whose route never reaches a public network (internal
-targets), add nothing. Monitoring Points are drawn by the AppNeta layer,
+WeatherMap traces one path per Monitoring Point and AppNeta ISP name. If
+that path has no traceroute, or its route never reaches a public network
+(an internal target), it tries the next path with the same ISP name, up
+to three. At most 60 paths are traced per refresh, each costing one or
+two AppNeta requests. Monitoring Points are drawn by the AppNeta layer,
 so their ISP status shows in the **bullseye popup**, not on a device
 marker. The name shown is the network's own (for example *Level 3
 Parent* for Lumen). This needs the `appneta-proxy.jsp` shipped with this

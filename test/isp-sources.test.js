@@ -6,7 +6,7 @@ import {
   parseSpectrumModels,
   ispSitesFromSpectrum,
   isAttributeId,
-  pickTracePaths,
+  pickTraceGroups,
   latestRecordTime,
   firstPublicHop,
   discoverIspSites,
@@ -130,19 +130,27 @@ describe('AppNeta first hop — real v3 traceroute responses', () => {
     assert.equal(firstPublicHop(null), null)
     assert.equal(firstPublicHop({ hops: [{ network: { type: 'public', asn: 0, name: '' } }] }), null, 'asn 0 is no network')
   })
-  test('pickTracePaths: one path per monitoring point and ISP name, only devices on the map, not disabled', () => {
-    const picked = pickTracePaths(appneta.paths, ['MP-SanFran', 'MP-Miami'])
-    const keys = picked.map((p) => `${p.sourceAppliance}|${p.ispName}`)
-    assert.equal(new Set(keys).size, keys.length, 'no duplicates')
-    assert.deepEqual([...new Set(picked.map((p) => p.sourceAppliance))].sort(), ['MP-Miami', 'MP-SanFran'])
+  test('pickTraceGroups: one group per monitoring point and ISP name, only devices on the map, not disabled', () => {
+    const groups = pickTraceGroups(appneta.paths, ['MP-SanFran', 'MP-Miami'])
+    const keys = groups.map((g) => `${g[0].sourceAppliance}|${g[0].ispName}`)
+    assert.equal(new Set(keys).size, keys.length, 'no duplicate groups')
+    for (const g of groups) {
+      assert.ok(g.length >= 1 && g.length <= 3, 'at most 3 candidates per group by default')
+      assert.ok(g.every((p) => p.sourceAppliance === g[0].sourceAppliance && p.ispName === g[0].ispName && !p.disabled))
+    }
+    assert.deepEqual([...new Set(groups.map((g) => g[0].sourceAppliance))].sort(), ['MP-Miami', 'MP-SanFran'])
     const sanFranIsps = appneta.paths.filter((p) => p.sourceAppliance === 'MP-SanFran' && !p.disabled).map((p) => p.ispName)
-    assert.equal(picked.filter((p) => p.sourceAppliance === 'MP-SanFran').length, new Set(sanFranIsps).size)
+    assert.equal(groups.filter((g) => g[0].sourceAppliance === 'MP-SanFran').length, new Set(sanFranIsps).size)
+    const miamiLumen = appneta.paths.filter((p) => p.sourceAppliance === 'MP-Miami' && p.ispName === 'Lumen' && !p.disabled)
+    assert.ok(miamiLumen.length > 3, 'the fixture has more Miami/Lumen paths than one group holds')
+    assert.deepEqual(groups.find((g) => g[0].sourceAppliance === 'MP-Miami' && g[0].ispName === 'Lumen').map((p) => p.id),
+      miamiLumen.slice(0, 3).map((p) => p.id), 'candidates keep inventory order')
     const disabled = { ...appneta.paths[0], id: 1, sourceAppliance: 'MP-X', disabled: true }
-    assert.deepEqual(pickTracePaths([disabled], ['MP-X']), [])
+    assert.deepEqual(pickTraceGroups([disabled], ['MP-X']), [])
   })
-  test('pickTracePaths caps the number of paths', () => {
-    const all = [...new Set(appneta.paths.map((p) => p.sourceAppliance))]
-    assert.equal(pickTracePaths(appneta.paths, all, 5).length, 5)
+  test('pickTraceGroups: candidates per group can be set', () => {
+    const groups = pickTraceGroups(appneta.paths, ['MP-Miami'], 1)
+    assert.ok(groups.length > 0 && groups.every((g) => g.length === 1))
   })
 })
 
@@ -201,6 +209,36 @@ describe('discoverIspSites — both sources together', () => {
     const onMap = new Set(appneta.paths.filter((p) => ['MP-Miami', 'MP-SanFran'].includes(p.sourceAppliance)).map((p) => p.id))
     assert.ok(traced.length > 0)
     assert.deepEqual(traced.filter((id) => !onMap.has(id)), [], 'only monitoring points on the map are traced')
+  })
+  // Paths built on the four captured traces: 308108 and 308111 reach a public network, 380411 stays private,
+  // 310541 has no traceroute at all.
+  const mpPaths = (ids) => ids.map((id) => ({ id, sourceAppliance: 'MP-X', ispName: 'Lumen', disabled: false }))
+  const withPaths = (f, list) => ({ ...f, appnetaJson: (path) => (path === 'v3/path' ? Promise.resolve(list) : f.appnetaJson(path)) })
+  const traced = (f) => f.calls.map((c) => /^appneta v3\/path\/(\d+)\/traceRoute$/.exec(c)?.[1]).filter(Boolean).map(Number)
+
+  test('AppNeta retry: a path with no usable trace is followed by the next one with the same ISP name', async () => {
+    const f = fakeSources()
+    const r = await discoverIspSites({ devices: [{ name: 'MP-X' }], config: { fromAppNeta: true }, ...withPaths(f, mpPaths([310541, 380411, 308108])) })
+    assert.deepEqual(traced(f), [310541, 380411, 308108])
+    assert.deepEqual(ispsForDevice({ name: 'MP-X' }, r.sites).map((i) => i.asn), [3549])
+  })
+  test('AppNeta retry stops at the first path that gives a network', async () => {
+    const f = fakeSources()
+    await discoverIspSites({ devices: [{ name: 'MP-X' }], config: { fromAppNeta: true }, ...withPaths(f, mpPaths([308108, 308111])) })
+    assert.deepEqual(traced(f), [308108])
+  })
+  test('AppNeta retry gives up after the candidates of a group', async () => {
+    const f = fakeSources()
+    const r = await discoverIspSites({ devices: [{ name: 'MP-X' }], config: { fromAppNeta: true }, perGroup: 2,
+      ...withPaths(f, mpPaths([310541, 380411, 308108])) })
+    assert.deepEqual(traced(f), [310541, 380411])
+    assert.deepEqual(r.sites, [])
+  })
+  test('AppNeta: the total number of traced paths is capped', async () => {
+    const f = fakeSources()
+    const list = [0, 1, 2, 3].flatMap((k) => [310541, 380411, 308108].map((id) => ({ id, sourceAppliance: 'MP-X', ispName: `ISP ${k}`, disabled: false })))
+    await discoverIspSites({ devices: [{ name: 'MP-X' }], config: { fromAppNeta: true }, maxPaths: 5, ...withPaths(f, list) })
+    assert.equal(traced(f).length, 5)
   })
   test('one source failing keeps the other and reports the error', async () => {
     const f = fakeSources({ failAppNeta: true })
