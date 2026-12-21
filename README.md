@@ -66,6 +66,7 @@ up another tool."*
   square on its marker (and on the cluster bubble it sits in), and its
   popup names the ISP, the region, since when and how far the network's
   signal fell. See
+  [ISP Outages](ISP_OUTAGES.md) and, for the settings,
   [ISP outages](docs/BACKEND_CONFIGURATION.md#isp-outages-ispoutages--proof-of-concept).
 
 ### Single-click drill-down

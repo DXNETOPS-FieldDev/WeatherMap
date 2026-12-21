@@ -66,8 +66,10 @@ directly, see [Reverse proxy configuration](#reverse-proxy-configuration).
 
 ## `appneta-proxy.properties` — AppNeta backend *(optional)*
 
-Only needed if you want the AppNeta Monitoring Points feature. Same
-pattern as the Spectrum proxy:
+Only needed if you want the AppNeta Monitoring Points feature, or the
+ISP outage check to find ISPs from AppNeta traceroutes
+([`fromAppNeta`](#finding-the-isps-automatically)). Same pattern as the
+Spectrum proxy:
 
 ```bash
 cp appneta-proxy.properties.example appneta-proxy.properties
