@@ -13,7 +13,8 @@
  */
 import { toAsn } from './ispOutages.js'
 
-export const MAX_TRACED_PATHS = 40          // per refresh; each costs two AppNeta requests
+export const MAX_TRACED_PATHS = 60          // per refresh; each costs one or two AppNeta requests
+export const PATHS_PER_GROUP = 3            // candidates tried per Monitoring Point and ISP name
 const TRACE_CONCURRENCY = 6
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -97,19 +98,23 @@ export function ispSitesFromSpectrum(rows, deviceNames, names = {}) {
   return toSites(byDevice)
 }
 
-/** AppNeta v3/path inventory → the paths to trace: one per Monitoring Point on the map and ISP name, not disabled. */
-export function pickTracePaths(paths, deviceNames, max = MAX_TRACED_PATHS) {
+/**
+ * AppNeta v3/path inventory → the paths to trace, grouped: one group per Monitoring Point on the map and AppNeta ISP
+ * name, holding up to `perGroup` of its paths in inventory order (disabled ones left out). The first path whose
+ * trace reaches a public network answers for its group; the others are only tried when the earlier ones give
+ * nothing (no traceroute, or a route that stays private).
+ */
+export function pickTraceGroups(paths, deviceNames, perGroup = PATHS_PER_GROUP) {
   const onMap = new Set(deviceNames.filter(Boolean).map((n) => n.toLowerCase()))
-  const seen = new Set()
-  const out = []
+  const groups = new Map()
   for (const p of Array.isArray(paths) ? paths : []) {
     if (!p || p.disabled || !onMap.has(String(p.sourceAppliance || '').toLowerCase())) continue
     const key = `${p.sourceAppliance.toLowerCase()}|${p.ispName ?? ''}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    out.push(p)
+    if (!groups.has(key)) groups.set(key, [])
+    const g = groups.get(key)
+    if (g.length < perGroup) g.push(p)
   }
-  return out.slice(0, max)
+  return [...groups.values()]
 }
 
 /** v3/path/{id}/traceRoute → the record time of the most recently seen route, or null when there is none. */
@@ -136,18 +141,30 @@ async function pool(items, size, fn) {
   }))
 }
 
-async function appnetaSites(names, appnetaJson, maxPaths) {
-  const picked = pickTracePaths(await appnetaJson('v3/path'), names, maxPaths)
+async function firstHopOf(p, appnetaJson) {
+  try {
+    const t = latestRecordTime(await appnetaJson(`v3/path/${p.id}/traceRoute`))
+    return t === null ? null : firstPublicHop(await appnetaJson(`v3/traceRoute/${p.id}/${t}`))
+  } catch (e) {
+    console.warn(`AppNeta traceroute for path ${p.id} failed:`, e.message)
+    return null
+  }
+}
+
+async function appnetaSites(names, appnetaJson, { maxPaths, perGroup }) {
+  const groups = pickTraceGroups(await appnetaJson('v3/path'), names, perGroup)
   const byLower = new Map(names.map((n) => [n.toLowerCase(), n]))
   const byDevice = new Map()
-  await pool(picked, TRACE_CONCURRENCY, async (p) => {
-    try {
-      const t = latestRecordTime(await appnetaJson(`v3/path/${p.id}/traceRoute`))
-      if (t === null) return
-      const hop = firstPublicHop(await appnetaJson(`v3/traceRoute/${p.id}/${t}`))
-      if (hop) addIsp(byDevice, byLower.get(p.sourceAppliance.toLowerCase()), { ...hop, via: 'AppNeta first hop' })
-    } catch (e) {
-      console.warn(`AppNeta traceroute for path ${p.id} failed:`, e.message)
+  let budget = maxPaths                      // paths traced this refresh, across all groups
+  await pool(groups, TRACE_CONCURRENCY, async (group) => {
+    for (const p of group) {
+      if (budget <= 0) return
+      budget--
+      const hop = await firstHopOf(p, appnetaJson)
+      if (hop) {
+        addIsp(byDevice, byLower.get(p.sourceAppliance.toLowerCase()), { ...hop, via: 'AppNeta first hop' })
+        return
+      }
     }
   })
   return toSites(byDevice)
@@ -158,7 +175,9 @@ async function appnetaSites(names, appnetaJson, maxPaths) {
  * `spectrumSearch(attr)` and `appnetaJson(path)` do the requests (src/api/spectrum.js, src/api/appneta.js).
  * A source that fails adds a message to `errors` and leaves the other one standing.
  */
-export async function discoverIspSites({ devices, config = {}, spectrumSearch, appnetaJson, maxPaths = MAX_TRACED_PATHS }) {
+export async function discoverIspSites({
+  devices, config = {}, spectrumSearch, appnetaJson, maxPaths = MAX_TRACED_PATHS, perGroup = PATHS_PER_GROUP,
+}) {
   const names = [...new Set((devices || []).map((d) => d?.name).filter(Boolean))]
   const sites = []
   const errors = []
@@ -174,7 +193,7 @@ export async function discoverIspSites({ devices, config = {}, spectrumSearch, a
     }
   }
   if (config.fromAppNeta === true && names.length) {
-    jobs.push(appnetaSites(names, appnetaJson, maxPaths)
+    jobs.push(appnetaSites(names, appnetaJson, { maxPaths, perGroup })
       .then((s) => sites.push(...s))
       .catch((e) => errors.push(`AppNeta: ${e.message}`)))
   }
