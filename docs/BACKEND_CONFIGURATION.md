@@ -264,7 +264,7 @@ Notes on this value:
 | `https://ornl.opendatasoft.com` | connect-src | ODIN power-outage API |
 | `https://services3.arcgis.com` | connect-src | NIFC wildfire perimeters and incident locations |
 | `https://geoserver.cwfif.nrcan.gc.ca` | connect-src | CWFIS Canadian wildfire locations |
-| `https://api.ioda.inetintel.cc.gatech.edu` | connect-src | IODA, for the ISP outage check. **Only if you enable `ispOutages`**; it's not in the example value above. Without it the popups say ISP outage data is unavailable. |
+| `https://api.ioda.inetintel.cc.gatech.edu` | connect-src | IODA, for the ISP outage check. **Only if you enable `ispOutages`**; it's not in the example value above. Without it the popups say ISP outage data is unavailable. It is the only outside host the ISP check uses: ISPs found on Spectrum interfaces (`fromInterfaces`) or AppNeta traceroutes (`fromAppNeta`) are fetched through the shipped proxies and need no entry. |
 
 The Spectrum, AppNeta, and Data Aggregator APIs don't need CSP entries
 — they're proxied same-origin through the shipped JSPs.
@@ -721,6 +721,14 @@ so their ISP status shows in the **bullseye popup**, not on a device
 marker. The name shown is the network's own (for example *Level 3
 Parent* for Lumen). This needs the `appneta-proxy.jsp` shipped with this
 version, which allows the two traceroute requests.
+
+**No extra CSP entry.** Both sources are fetched through the App View's own
+proxies (`spectrum-proxy.jsp`, `appneta-proxy.jsp`), so the browser only
+talks to the Portal for them. The only outside host the ISP check needs
+is IODA (see [Origins WeatherMap needs](#origins-weathermap-needs)).
+Checked on the lab Portal on 2026-12-21: a full ISP refresh contacted the
+Portal (64 requests, 62 of them through the proxies) and IODA (4),
+nothing else.
 
 **In the popup** each ISP found this way says where it came from:
 *Comcast (AS7922, WAN vni-0/0.0)*, *Level 3 Parent (AS3549, AppNeta first
