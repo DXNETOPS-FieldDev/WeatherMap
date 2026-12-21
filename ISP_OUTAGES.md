@@ -106,9 +106,11 @@ real provider-wide outage**. WeatherMap shows an event only if all three hold:
    alarms. (Raising an ISP alarm as the root cause of a path change is an idea from the team's review, not built.)
 8. **Research data, no service guarantee.** If IODA is slow or down, the map works as usual and the popups say
    the data is unavailable.
-9. **The browser must reach IODA.** Users' browsers call `api.ioda.inetintel.cc.gatech.edu`. The Portal's
-   Content-Security-Policy must allow it in `connect-src` (see Backend Configuration), and the network must allow
-   it.
+9. **The browser must reach IODA.** Users' browsers call `https://api.ioda.inetintel.cc.gatech.edu`. The Portal's
+   Content-Security-Policy must allow it in `connect-src` **before the feature is enabled** (see
+   [Backend Configuration](docs/BACKEND_CONFIGURATION.md#origins-weathermap-needs)), and the network must allow it.
+   It is the only outside host: the Spectrum and AppNeta sources go through the App View's own proxies on the
+   Portal and need no CSP entry.
 
 ---
 
