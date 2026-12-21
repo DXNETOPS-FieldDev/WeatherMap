@@ -1,7 +1,7 @@
 # ISP Outages — Feature Brief *(proof of concept)*
 
-A layer in the NetOps WeatherMap that answers **"is my site's ISP down?"**. For each site whose internet
-providers are known, WeatherMap asks a public outage service whether those providers have an outage, network-wide
+A layer in NetOps GeoView that answers **"is my site's ISP down?"**. For each site whose internet
+providers are known, GeoView asks a public outage service whether those providers have an outage, network-wide
 or in the site's state or province, and says so in the device's popup and on its marker.
 
 It needs no extra servers and no API key: the users' browsers ask the IODA research project directly. It is a
@@ -14,7 +14,7 @@ does **not** do.
 
 1. **An "ISP Outages (N)" toggle** in the Env layer control, below Power Outages and Wildfires. It appears only
    once the feature is enabled, and is ticked by default. N is the number of distinct ISP outages affecting the
-   devices on the map; it reads *(unavailable)* when IODA can't be reached. Unticked, WeatherMap shows **no ISP
+   devices on the map; it reads *(unavailable)* when IODA can't be reached. Unticked, GeoView shows **no ISP
    information at all** (no popup line, no hover line, no purple squares) and stops asking IODA. The choice is
    remembered per browser.
 2. **In a device's popup** (Site Info tab), for every device with known ISPs, one of three things, so that "no
@@ -73,13 +73,13 @@ have no traceroute that reaches a public network).
 ### Which outages are shown
 
 IODA flags far more than customer-visible outages: in **90 days of events for 20 large US providers, none was a
-real provider-wide outage**. WeatherMap shows an event only if all three hold:
+real provider-wide outage**. GeoView shows an event only if all three hold:
 
 1. it is happening now;
 2. the network's signal fell **at least 20%** below its own level before the event;
 3. it isn't an IODA measurement glitch — one data source reporting five or more unrelated networks failing in the
    same minutes. On 18 October 2026 such a glitch cut Comcast's probing signal by 48%; this rule is what keeps it
-   off the map. To see glitches even when a site lists only one or two providers, WeatherMap also asks about 20
+   off the map. To see glitches even when a site lists only one or two providers, GeoView also asks about 20
    large US networks every time; they are never shown unless one of your sites uses them.
 
 ---
@@ -97,7 +97,7 @@ real provider-wide outage**. WeatherMap shows an event only if all three hold:
 4. **AppNeta only where its traceroutes reach the internet.** A Monitoring Point whose paths all go to internal
    targets, or have no traceroute, adds nothing; a site with no Monitoring Point gets nothing from this source.
    The name shown is the network's own (*Level 3 Parent* for Lumen).
-5. **The Spectrum field must be filled in.** WeatherMap reads it; it doesn't invent it. Interface models are
+5. **The Spectrum field must be filled in.** GeoView reads it; it doesn't invent it. Interface models are
    tied to their router by Spectrum's `<device>_<interface>` naming, and the router's Spectrum name must match its
    name in the Portal.
 6. **Regions: US and Canada only.** Elsewhere only network-wide outages are matched. A site within about 10 km
@@ -108,7 +108,7 @@ real provider-wide outage**. WeatherMap shows an event only if all three hold:
    the data is unavailable.
 9. **The browser must reach IODA.** Users' browsers call `https://api.ioda.inetintel.cc.gatech.edu`. The Portal's
    Content-Security-Policy must allow it in `connect-src` **before the feature is enabled** (see
-   [Backend Configuration](docs/BACKEND_CONFIGURATION.md#origins-weathermap-needs)), and the network must allow it.
+   [Backend Configuration](docs/BACKEND_CONFIGURATION.md#origins-geoview-needs)), and the network must allow it.
    It is the only outside host: the Spectrum and AppNeta sources go through the App View's own proxies on the
    Portal and need no CSP entry.
 

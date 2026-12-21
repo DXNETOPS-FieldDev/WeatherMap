@@ -1,11 +1,15 @@
-# NetOps WeatherMap — App View for DX NetOps Portal
+# NetOps GeoView — App View for DX NetOps Portal
+
+> **NetOps GeoView was called NetOps WeatherMap.** Only the name you see has changed. The App View's folder
+> (`WeatherMap`), its zip (`WeatherMap.zip`), this repository and every file name are the same as before.
+> Users' saved layer choices are kept: they are stored per install folder, which hasn't changed.
 
 A geographic, single-pane operations view that puts your network **on the
 map** — devices, SD-WAN tunnels, AppNeta paths, alarms, weather, and
 power-grid events all in one place — so operators can spot what's going
 wrong, *where*, in the first second of looking.
 
-![NetOps WeatherMap](docs/weathermap-screenshot.png)
+![NetOps GeoView](docs/weathermap-screenshot.png)
 
 ---
 
@@ -15,7 +19,7 @@ Network outages don't happen in spreadsheets — they happen in physical places.
 A circuit slows down because there's a thunderstorm sitting on top of the
 branch. Sites in a metro go dark because a utility cut power for
 maintenance. A tunnel between two POPs starts dropping packets after a
-provider change. **WeatherMap puts all of that in one view**, so the
+provider change. **GeoView puts all of that in one view**, so the
 operator's first reaction is *"oh, that's why"* instead of *"let me pull
 up another tool."*
 
@@ -63,9 +67,9 @@ up another tool."*
   device within a set distance of a fire. See [Wildfires](WILDFIRES.md).
 - **ISP outage check** *(proof of concept, off by default)* — answers
   "is my site's ISP down?". You list which internet providers serve
-  which sites, or WeatherMap finds them on a Spectrum interface field
+  which sites, or GeoView finds them on a Spectrum interface field
   (e.g. `ISP: Comcast (AS7922)` on the WAN interface) or from the first
-  public hop of AppNeta paths; WeatherMap asks the IODA research project (Georgia Tech)
+  public hop of AppNeta paths; GeoView asks the IODA research project (Georgia Tech)
   every 15 minutes whether those networks have an outage, nationwide or
   in the site's state or province. An affected site gets a purple
   square on its marker (and on the cluster bubble it sits in), and its
@@ -131,7 +135,7 @@ up another tool."*
 - **View in NCM** — each matched device links to its audit trail in
   the NCM web UI.
 
-Read-only: WeatherMap never triggers audits or changes anything in NCM.
+Read-only: GeoView never triggers audits or changes anything in NCM.
 Devices are matched to NCM by host name, then IP address; when two NCM
 devices share a name or IP, the device shows as Not in NCM rather than
 guessing.
@@ -160,17 +164,17 @@ guessing.
 ## Prerequisites
 
 Only the first two are required. The rest switch on extra features —
-WeatherMap runs without them and simply leaves those features out.
+GeoView runs without them and simply leaves those features out.
 
 - A NetOps Portal admin account, to reach **Administration →
   Configuration Settings → App Deployment**
 - SSH + sudo access to the NetOps Portal server — needed to allow
-  WeatherMap's file types ([Install](#install)), run `setup.sh`
+  GeoView's file types ([Install](#install)), run `setup.sh`
   ([Configure](#configure)), and make the one-time Portal CSP change
   via `SsoConfig`, see
   [Backend Configuration](docs/BACKEND_CONFIGURATION.md)
 - *(Optional)* Access to a Spectrum instance + credentials, for device
-  alarm severity coloring. If you don't have Spectrum, WeatherMap
+  alarm severity coloring. If you don't have Spectrum, GeoView
   still renders devices from Performance Center — they just show as
   normal/green instead of colored by alarm severity.
 - *(Optional)* An AppNeta tenant + API token, if you want the AppNeta
@@ -200,14 +204,14 @@ your organization to OpenWeatherMap, the service behind the
 Precipitation, Temperature, Wind and Clouds layers.
 
 **Why you need your own.** Earlier releases shipped a shared key, so
-every WeatherMap install drew on the same free allowance and could be
-cut off when someone else used it up. From v1.1.6 WeatherMap ships with
+every GeoView install drew on the same free allowance and could be
+cut off when someone else used it up. From v1.1.6 GeoView ships with
 no key; with your own, the allowance is yours alone.
 
 **What the free plan allows.** At the time of writing, 60 calls a
 minute and 1,000,000 a month, shared by everyone using your key. Each
 weather map tile your users' browsers load, and each Weather tab
-opened, counts as a call. WeatherMap keeps this low on purpose — it
+opened, counts as a call. GeoView keeps this low on purpose — it
 waits until the map has zoomed to your devices before loading weather,
 and asks for larger, fewer tiles — but several people panning around
 with all four layers on can still hit the per-minute limit. If that
@@ -233,7 +237,7 @@ OpenWeatherMap's [pricing page](https://openweathermap.org/price).
 > layers stay blank. That's normal — wait, then refresh the map.
 >
 > **The key isn't a secret like a password.** Users' browsers send it
-> straight to OpenWeatherMap, so anyone using WeatherMap can see it in
+> straight to OpenWeatherMap, so anyone using GeoView can see it in
 > the browser's developer tools. The worst misuse is someone using up
 > your free allowance; if that happens, delete the key on the API keys
 > page and create a new one.
@@ -262,7 +266,7 @@ always points at the newest release, so it's safe to bookmark.
 > above, not a raw clone or source download.
 >
 > This guide covers downloading, installing, configuring, and running
-> WeatherMap from that pre-built release. Building it from source
+> GeoView from that pre-built release. Building it from source
 > yourself (only needed if you're modifying the app) is covered in the
 > [Build Guide](docs/BUILD.md).
 
@@ -270,17 +274,17 @@ always points at the newest release, so it's safe to bookmark.
 
 ## Install
 
-WeatherMap installs through the Portal's **App Deployment** page:
+GeoView installs through the Portal's **App Deployment** page:
 allow its file types once, upload the zip, check it landed.
 
 You'll still need shell access to the Portal server — for Step 1, and
 again in [Configure](#configure).
 
-### Step 1 — Allow WeatherMap's file types *(one-time, per Portal)*
+### Step 1 — Allow GeoView's file types *(one-time, per Portal)*
 
 The upload page checks every file in the zip against an allowlist, and
 rejects the whole archive — *"Apps that contain invalid files are not
-allowed"* — without saying which file tripped it. WeatherMap ships
+allowed"* — without saying which file tripped it. GeoView ships
 `.sh`, `.csv`, `.jsp`, and `.properties.example` files, so the
 allowlist needs to cover them.
 
@@ -302,7 +306,7 @@ appDeploymentExtensionWhitelist=jpg,png,gif,svg,css,js,html,xhtml,properties,md,
 > whatever you write becomes the complete list. Drop an extension
 > that's already there and other apps stop uploading.
 >
-> **`.jsp` must be on the list.** WeatherMap's Spectrum, AppNeta, and
+> **`.jsp` must be on the list.** GeoView's Spectrum, AppNeta, and
 > Data Aggregator proxies are JSPs. Some Portal versions leave `.jsp`
 > off by default as a security control, because JSPs execute on the
 > server — so this is worth a conscious nod from whoever owns the
@@ -322,7 +326,7 @@ In the Portal: **Administration** → **Configuration Settings** →
 The app is live as soon as the upload finishes — no restart needed
 here (the one in Step 1 is one-time).
 
-> **Already running WeatherMap?** Stop and read
+> **Already running GeoView?** Stop and read
 > [Upgrading an existing install](#upgrading-an-existing-install)
 > before you upload — replacing an app deletes its backend
 > configuration.
@@ -346,7 +350,7 @@ Expect `index.html`, `appConfig.properties`, `setup.sh`, three
 > The real check is loading the App View in a browser, which comes
 > after [Configure](#configure).
 
-WeatherMap can't reach any backend yet — continue to
+GeoView can't reach any backend yet — continue to
 [Configure](#configure).
 
 ### Upgrading an existing install
@@ -434,14 +438,14 @@ sudo systemctl restart caperfcenter_console
 ```
 
 **6. (Upgrading from v1.1.5 or earlier) Turn off Portal auto-refresh.**
-From v1.1.6 WeatherMap keeps alarms, devices and their metrics current
+From v1.1.6 GeoView keeps alarms, devices and their metrics current
 by itself, so a NOC screen no longer needs the dashboard to reload.
 Auto-refresh still works, but each reload re-zooms the map to fit all
-devices and closes open popups. If WeatherMap is the only thing on the
+devices and closes open popups. If GeoView is the only thing on the
 dashboard, turn auto-refresh off, or set it to a long interval such as
 once a day to pick up new releases.
 
-Saved layer choices carry over: the first WeatherMap a browser opens
+Saved layer choices carry over: the first GeoView a browser opens
 after the upgrade keeps that person's choices, and any other installs
 (Thresholds, Beta) or groups' dashboards start from their defaults. See
 [Choosing which layers are on](#choosing-which-layers-are-on).
@@ -456,11 +460,11 @@ All environment-specific values live in files that ship inside
 has already run does require a Performance Center restart; see the
 note under step 1.)
 
-WeatherMap always pulls device inventory and metrics from Performance
+GeoView always pulls device inventory and metrics from Performance
 Center's own OData API, with nothing to configure. Spectrum (alarm
 severity), AppNeta (Monitoring Points), the AppNeta path → PC
 deep-link, and NCM (configuration compliance) are optional add-ons,
-configured below — WeatherMap runs
+configured below — GeoView runs
 fine with none of them, just with fewer features.
 
 The two steps below assume NetOps Portal does **not** sit behind a
@@ -533,7 +537,7 @@ already configured.
 ### 2. Configure Portal CSP *(required)*
 
 NetOps Portal's default Content-Security-Policy blocks the external
-origins WeatherMap's weather, radar, and power-outage overlays need —
+origins GeoView's weather, radar, and power-outage overlays need —
 without this step, those features silently fail. Steps and the exact
 value to paste are in
 [Portal CSP requirements](docs/BACKEND_CONFIGURATION.md#portal-csp-requirements).
@@ -541,7 +545,7 @@ value to paste are in
 That's it — continue to [Run](#run).
 
 *(Optional)* To change which map layers are switched on when people
-first open WeatherMap — for example, to show SD-WAN tunnels by default
+first open GeoView — for example, to show SD-WAN tunnels by default
 — see [Choosing which layers are on](#choosing-which-layers-are-on).
 
 See [Reference: other files you can tweak](docs/BACKEND_CONFIGURATION.md#reference-other-files-you-can-tweak)
@@ -554,7 +558,7 @@ value you must change before going live.
 ## Run
 
 1. Open or create a **group-level dashboard** in NetOps Portal.
-2. Edit it → **Add App View** → pick **NetOps WeatherMap** from the
+2. Edit it → **Add App View** → pick **NetOps GeoView** from the
    dropdown → save.
 3. The map should auto-zoom to fit your group's devices.
 
@@ -562,7 +566,7 @@ value you must change before going live.
 Portal setting: the panel's gear icon → **Edit...** → **Height**. To
 change it for everyone (for example on a NOC screen), set **Apply
 Changes** to **For All Tenant Users**. For a wall screen, the gear
-icon's **Generate URL...** opens WeatherMap on a page of its own. See
+icon's **Generate URL...** opens GeoView on a page of its own. See
 *Sizing the App View panel* under
 [Reference: other files you can tweak](docs/BACKEND_CONFIGURATION.md#reference-other-files-you-can-tweak).
 
@@ -577,7 +581,7 @@ is fine and the issue is in your backend configuration — see
 
 ## Choosing which layers are on
 
-**What a layer is.** Everything WeatherMap draws on top of the base map
+**What a layer is.** Everything GeoView draws on top of the base map
 is a *layer* you can switch on or off: weather (precipitation,
 temperature, wind, clouds, radar), power outages, your devices, SD-WAN
 tunnels, AppNeta Monitoring Points, and the Non-Compliant Devices
@@ -585,7 +589,7 @@ filter. The checkboxes live in two menus at the top right of the map —
 click the orange **Env** icon for environment layers, or the blue
 **Network** icon for network layers.
 
-**Why WeatherMap remembers them.** NetOps Portal reloads App Views on a
+**Why GeoView remembers them.** NetOps Portal reloads App Views on a
 timer (auto-refresh), and operators reload pages all the time. Before
 v1.1.6 every reload put the layers back to the same defaults, so
 anyone who worked with, say, tunnels and radar had to re-tick them
@@ -593,7 +597,7 @@ over and over. Now the map comes back the way you left it.
 
 ### For operators: your choices are remembered
 
-- **Tick or untick any layer** and WeatherMap saves that choice. The
+- **Tick or untick any layer** and GeoView saves that choice. The
   next time the map loads — after a refresh, an auto-refresh, or
   tomorrow — the same layers are on.
 - **Choices are saved in your browser**, not on the server. That
@@ -601,23 +605,23 @@ over and over. Now the map comes back the way you left it.
   map), and they stay on the computer and browser where you made them.
   A different browser, a different PC, or a private/incognito window
   starts from the administrator's defaults.
-- **Each WeatherMap keeps its own choices.** If your Portal has more
-  than one install (say WeatherMap and WeatherMap-Thresholds), or
+- **Each GeoView keeps its own choices.** If your Portal has more
+  than one install (say GeoView and WeatherMap-Thresholds), or
   dashboards for different groups, each one remembers its layers
   separately. Two dashboards showing the same group from the same
   install share them.
 - **To start over, click Reset to defaults** at the bottom of either
   layer menu. It forgets your saved choices for *all* layers in both
-  menus and reloads WeatherMap with the defaults your administrator
-  set. Only the WeatherMap panel reloads, not the whole dashboard.
+  menus and reloads GeoView with the defaults your administrator
+  set. Only the GeoView panel reloads, not the whole dashboard.
 
 ### For administrators: set the defaults everyone starts with
 
 The starting layers come from the `defaultLayers` block in
 `runtime-config.json`, in the deployed WeatherMap folder on the Portal
 server. Set a layer to `true` to have it on when someone opens
-WeatherMap for the first time (or after they click Reset to defaults).
-WeatherMap ships with Weather Radar, Power Outages, Wildfires and Devices
+GeoView for the first time (or after they click Reset to defaults).
+GeoView ships with Weather Radar, Power Outages, Wildfires and Devices
 on. Power Outages and Wildfires also decide whether device popups warn about
 them: untick one and its warnings leave the popups too. For example, to
 also show SD-WAN tunnels by default:
@@ -666,7 +670,7 @@ straight away whether the server can still reach that service.
 
 ## Data Sources & Attributions
 
-WeatherMap displays data from several third-party services. Some require
+GeoView displays data from several third-party services. Some require
 visible attribution as a condition of their free API terms; others are
 credited as a courtesy.
 
@@ -680,6 +684,6 @@ credited as a courtesy.
 | [ODIN](https://ornl.opendatasoft.com/) (DoE / Oak Ridge National Laboratory) | Power-grid outage overlay | Courtesy credit — no explicit attribution requirement was found in ODIN's published terms. |
 | [IODA](https://ioda.inetintel.cc.gatech.edu/) (Internet Outage Detection and Analysis, Georgia Tech) | ISP outage check — only when `ispOutages` is enabled | IODA's data is "Copyright Georgia Tech Research Corporation, All Rights Reserved". Used here as a proof of concept; its terms must be cleared before this feature is offered to customers. The bundled US/Canada region boundaries are derived from IODA's region map. |
 
-Software licenses for the open-source libraries WeatherMap is built on —
+Software licenses for the open-source libraries GeoView is built on —
 including two items flagged for legal review — are in
 **[LICENSE.md](LICENSE.md)**.

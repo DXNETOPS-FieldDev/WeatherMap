@@ -1,6 +1,6 @@
 # Power Outages — Feature Brief
 
-A togglable layer in the NetOps WeatherMap that overlays utility-reported
+A togglable layer in NetOps GeoView that overlays utility-reported
 **active power outages** on the same map as your network devices, and
 automatically flags devices whose location falls inside an active outage area.
 
@@ -75,7 +75,7 @@ quality of the feature is therefore bounded by who chooses to participate.
 | **Polygon-level detail** | You see the actual reported service area affected, not just a point. Gives operators a sense of outage extent. |
 | **Automatic device correlation** | When a device's coordinates fall inside an active outage polygon, the popup proactively flags "Possible power outage in this area." Operators can rule out an external cause without leaving the map. |
 | **No new infrastructure** | Browser calls ODIN directly. No new proxy, no new server. Only addition is one CSP whitelist line. |
-| **Non-fatal failure mode** | If ODIN is unreachable, the rest of the WeatherMap keeps working — just no outage layer. |
+| **Non-fatal failure mode** | If ODIN is unreachable, the rest of GeoView keeps working — just no outage layer. |
 | **Configurable without a rebuild** | Endpoint, pagination cap, and other tuning live in `runtime-config.json` — editable in the unzipped App View. |
 | **Toggleable** | Off by default; operators turn it on when relevant. No clutter for users who don't care. |
 

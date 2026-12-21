@@ -1,4 +1,4 @@
-# WeatherMap — Build Guide
+# GeoView — Build Guide
 
 How to build `WeatherMap.zip` from source. See the main
 [README](../README.md) for downloading, installing, configuring, and

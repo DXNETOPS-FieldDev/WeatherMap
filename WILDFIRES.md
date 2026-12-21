@@ -1,6 +1,6 @@
 # Wildfires — Feature Brief
 
-A togglable layer in the NetOps WeatherMap that overlays **active wildfires in the US and Canada** on the same map as your
+A togglable layer in NetOps GeoView that overlays **active wildfires in the US and Canada** on the same map as your
 network devices, and flags devices that are **inside a fire perimeter**, or, if you choose, **within a set
 distance of a fire**.
 

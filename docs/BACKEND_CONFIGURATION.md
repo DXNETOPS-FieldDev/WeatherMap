@@ -1,6 +1,6 @@
-# WeatherMap — Backend Configuration
+# GeoView — Backend Configuration
 
-This doc covers connecting WeatherMap to your Spectrum, AppNeta,
+This doc covers connecting GeoView to your Spectrum, AppNeta,
 Data Aggregator REST WebServices, and NCM backends, and the one-time
 Content-Security-Policy change your NetOps Portal needs for the
 weather/radar/power-outage overlays. (Device inventory and metrics
@@ -42,7 +42,7 @@ change one value later without re-running the whole flow).
 ## `spectrum-proxy.properties` — Spectrum backend *(optional)*
 
 Only needed if you have a Spectrum instance and want device/alarm
-severity coloring. Without it, WeatherMap still renders devices from
+severity coloring. Without it, GeoView still renders devices from
 Performance Center — they just show as normal/green. The Spectrum
 proxy needs to know where your Spectrum server is and how to
 authenticate. **Copy the shipped template and fill it in:**
@@ -87,7 +87,7 @@ cp appneta-proxy.properties.example appneta-proxy.properties
 
 ## `da-proxy.properties` — Data Aggregator WebServices *(required if you configure AppNeta)*
 
-Despite the name, this is WeatherMap's own same-origin JSP proxy
+Despite the name, this is GeoView's own same-origin JSP proxy
 (same pattern as `spectrum-proxy.properties` and
 `appneta-proxy.properties`) — it's unrelated to any reverse proxy you
 run in front of the Data Aggregator itself. If you're looking for
@@ -124,7 +124,7 @@ title — paths still render, links don't.
 
 Only needed if you use DX NetOps Network Configuration Manager (NCM)
 and want each device's configuration-compliance status on the map.
-**Without this file, WeatherMap shows nothing about compliance** — no
+**Without this file, GeoView shows nothing about compliance** — no
 Compliance tab, no warnings, no Non-Compliant Devices filter. Tested
 with NCM 25.4.
 
@@ -189,7 +189,7 @@ every page load, so those edits apply on a plain refresh.
 
 NetOps Portal sets a strict Content Security Policy on App View
 responses that by default blocks the external image / fetch origins
-WeatherMap relies on. Configure it via the **SSO Configuration Tool
+GeoView relies on. Configure it via the **SSO Configuration Tool
 (SsoConfig)**, which sets the header directly on NetOps Portal itself:
 
 1. On the Performance Center host, run `./SsoConfig` from
@@ -251,7 +251,7 @@ Notes on this value:
   console shows a CSP `connect-src` violation. The two load independently:
   one blocked does not hide the other.
 
-### Origins WeatherMap needs
+### Origins GeoView needs
 
 | Origin | CSP directive | Why |
 |---|---|---|
@@ -317,7 +317,7 @@ reason:
   WeatherMap.
 - **`/odataquery`** — what lets Portal's own OData4 service reach the
   Data Aggregator to serve device/metric data. Also pre-existing,
-  unrelated to WeatherMap — but without it, WeatherMap's map is blank
+  unrelated to GeoView — but without it, GeoView's map is blank
   regardless of anything else being configured correctly.
 - **`/rest/`** — the one WeatherMap-specific addition. Needed only if
   you configured `da-proxy.properties` (AppNeta path deep-links).
@@ -374,13 +374,13 @@ Notes:
 ## Known limitations by Performance Center version
 
 **SD-WAN tunnel metrics need the `sdntunnelmfs` navigation property.**
-WeatherMap colors tunnel lines by jitter / latency / packet loss,
+GeoView colors tunnel lines by jitter / latency / packet loss,
 which it reads by expanding `sdntunnelmfs` on the `sdntunnel` entity.
 Not every Performance Center version exposes that property — on one
 verified install, `sdntunnel` offered only `groups`, `sdndevice`,
 `sdnvirtualinterface`, and `sdnslapaths`.
 
-WeatherMap detects this automatically and degrades instead of failing:
+GeoView detects this automatically and degrades instead of failing:
 it retries the query without the metrics expansion, so tunnels still
 render (uncolored), and shows a banner naming the missing property.
 The Sites legend shows the tunnel list with `—` for each metric.
@@ -405,7 +405,7 @@ Availability line comes from `availabilitymfs`; a device with no
 availability (one that is down has none) shows `reachabilitymfs` instead,
 labelled "Reachability". A device polled for none of these shows "not
 available". This is an inventory/polling condition in Performance Center,
-not a WeatherMap setting. Devices still render on the map regardless
+not a GeoView setting. Devices still render on the map regardless
 (position comes from lat/long, color from alarm severity).
 
 **AppNeta path targets are left out of the Devices layer.** Performance
@@ -453,7 +453,7 @@ App View's display name/height in the portal picker.
     in that dashboard's own config, so editing this file doesn't resize
     panels that already exist.
 - **Full screen** — for a wall screen or a bigger map, use the panel's
-  gear icon → **Generate URL...**. It gives a link that opens WeatherMap
+  gear icon → **Generate URL...**. It gives a link that opens GeoView
   on a page of its own, keeping the height set for that panel on the
   dashboard.
 - **Width** — not controllable from here. There's no `width` key (the
@@ -509,12 +509,12 @@ the iframe — no build needed.
 | `ncm.refreshIntervalMs` | How often compliance is reloaded. Default 15 minutes; compliance changes when NCM audits, not minute to minute. |
 | `ncm.lookbackDays` | How far back to look for the audit event that lists a device's failed policies. Default 365. |
 | `tunnels.refreshIntervalMs`, `appnetaPaths.refreshIntervalMs`, `rainviewer.refreshIntervalMs`, `powerOutages.refreshIntervalMs` | How often SD-WAN tunnels (default 1 minute), AppNeta paths (1 minute), radar frames (10 minutes) and power outages (10 minutes) reload. |
-| `defaultLayers` | Which map layers are switched on for someone opening WeatherMap for the first time. See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers) below. |
+| `defaultLayers` | Which map layers are switched on for someone opening GeoView for the first time. See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers) below. |
 | `showAppNetaPaths` | Whether the **AppNeta MPs** layer is offered in the Network menu at all. `false` removes the checkbox (and `defaultLayers.appneta` is then ignored). |
 | `ispOutages` | The ISP outage check (proof of concept, off by default). See [ISP outages](#isp-outages-ispoutages--proof-of-concept) below. |
 | `includeAppNeta` | Whether AppNeta Monitoring Points and path targets also appear as ordinary pins in the **Devices** layer. Leave `false`: they aren't real network devices, and the AppNeta MPs layer already draws them. |
 
-**About the refresh intervals.** They keep WeatherMap current without
+**About the refresh intervals.** They keep GeoView current without
 reloading the page, so a NOC screen doesn't need Portal auto-refresh.
 Each device refresh also moves the metrics window forward: if the
 dashboard's time range ends at about the time the map loaded (a "last
@@ -530,7 +530,7 @@ or Spectrum with requests. A missing value uses the default.
 
 **What it is.** A list of every map layer with `true` (on) or `false`
 (off). It decides which checkboxes in the **Env** and **Network** menus
-are ticked when someone opens WeatherMap for the first time.
+are ticked when someone opens GeoView for the first time.
 
 **Why it exists.** Different teams care about different layers. A
 team that lives in SD-WAN wants tunnels on from the start; a team
@@ -538,7 +538,7 @@ watching storm season wants radar and power outages. `defaultLayers`
 lets you pick the starting point for everyone in one place, without a
 rebuild.
 
-**How it fits with what users click.** WeatherMap decides each layer's
+**How it fits with what users click.** GeoView decides each layer's
 starting state from three sources. Each one overrides the one before
 it:
 
@@ -630,7 +630,7 @@ point of remembering them.
 ### ISP outages (`ispOutages`) — proof of concept
 
 **What it answers.** "Is my site's ISP down?" — for sites whose
-internet providers you list, or that WeatherMap finds on your WAN
+internet providers you list, or that GeoView finds on your WAN
 interfaces or AppNeta paths (see
 [Finding the ISPs automatically](#finding-the-isps-automatically)). It is
 off until you enable it.
@@ -640,7 +640,7 @@ a research project at Georgia Tech that watches every network on the
 internet from three angles: routing (BGP), active probing, and a network
 telescope. The browser asks IODA directly (no key needed), so the Portal
 CSP must allow `https://api.ioda.inetintel.cc.gatech.edu` in
-`connect-src` (see [Origins WeatherMap needs](#origins-weathermap-needs)).
+`connect-src` (see [Origins GeoView needs](#origins-geoview-needs)).
 
 **How to enable it.** In `runtime-config.json`, set `enabled` to `true`
 and list your sites, switch on one of the automatic sources, or both.
@@ -698,9 +698,9 @@ off by default, and they add to `sites`; they don't replace it.
 
 | Field | Meaning |
 |---|---|
-| `fromInterfaces.attribute` | The Spectrum attribute that holds the ISP, as a hex id (`0x…`): for example `0x12c03` (User Asset Description), `0x11f7e` (ifAlias), or a custom attribute. WeatherMap reads it on every model in Spectrum (one query per refresh) and keeps the values on the map's devices and their interfaces. Anything that isn't a `0x…` id is refused. `null` switches this source off. |
+| `fromInterfaces.attribute` | The Spectrum attribute that holds the ISP, as a hex id (`0x…`): for example `0x12c03` (User Asset Description), `0x11f7e` (ifAlias), or a custom attribute. GeoView reads it on every model in Spectrum (one query per refresh) and keeps the values on the map's devices and their interfaces. Anything that isn't a `0x…` id is refused. `null` switches this source off. |
 | `fromInterfaces.names` | Optional. Provider names to look for when a value has no AS number, each with its AS number. A name only matches as a whole word, not case-sensitive (`"Comcast"` matches "WAN - comcast circuit 81-552"; `"ATT"` does not match "Seattle"). |
-| `fromAppNeta` | `true` to use AppNeta: for each Monitoring Point on the map, WeatherMap reads the latest traceroute of its paths and takes the **first hop on a public network** — the ISP its traffic actually leaves through. |
+| `fromAppNeta` | `true` to use AppNeta: for each Monitoring Point on the map, GeoView reads the latest traceroute of its paths and takes the **first hop on a public network** — the ISP its traffic actually leaves through. |
 
 **Writing the ISP on an interface.** Any text that contains the AS number
 works; the convention used in the lab is `ISP: Comcast (AS7922)`. The
@@ -712,7 +712,7 @@ value on the device model itself also counts.
 
 **AppNeta.** Traffic from one Monitoring Point can leave through different
 ISPs on different paths (a site with broadband and wireless), so
-WeatherMap traces one path per Monitoring Point and AppNeta ISP name. If
+GeoView traces one path per Monitoring Point and AppNeta ISP name. If
 that path has no traceroute, or its route never reaches a public network
 (an internal target), it tries the next path with the same ISP name, up
 to three. At most 60 paths are traced per refresh, each costing one or
@@ -725,7 +725,7 @@ version, which allows the two traceroute requests.
 **No extra CSP entry.** Both sources are fetched through the App View's own
 proxies (`spectrum-proxy.jsp`, `appneta-proxy.jsp`), so the browser only
 talks to the Portal for them. The only outside host the ISP check needs
-is IODA (see [Origins WeatherMap needs](#origins-weathermap-needs)).
+is IODA (see [Origins GeoView needs](#origins-geoview-needs)).
 Checked on the lab Portal on 2026-12-21: a full ISP refresh contacted the
 Portal (64 requests, 62 of them through the proxies) and IODA (4),
 nothing else.
@@ -755,18 +755,18 @@ browser console says which one failed.
 
 **Which outages are shown.** IODA flags far more than customer-visible
 outages: in 90 days of events for 20 large US providers, none was a real
-provider-wide outage. WeatherMap shows an event only if all three hold:
+provider-wide outage. GeoView shows an event only if all three hold:
 1. it is happening now;
 2. the network's signal fell at least 20% below its own level before
    the event;
 3. it isn't an IODA measurement glitch — one data source reporting five
    or more unrelated networks failing in the same minutes. To see such
-   glitches even when you list only one or two providers, WeatherMap
+   glitches even when you list only one or two providers, GeoView
    also asks about 20 large US networks every time. They are never shown
    unless one of your sites lists them.
 
 **Regions.** IODA reports outages for a whole network and for a network
-within a US state or Canadian province. WeatherMap finds each device's
+within a US state or Canadian province. GeoView finds each device's
 state or province from its coordinates, using boundaries bundled in the
 App View (`ioda-regions-us-ca.json`, about 300 KB, loaded only when the
 check is enabled). Outside the US and Canada only network-wide outages
@@ -792,7 +792,7 @@ simplified boundary) can be put in the wrong region; set `region` for it.
 **App Deployment: "Apps that contain invalid files are not allowed"** —
 the upload page checks every file in the zip against an extension
 allowlist and rejects the whole archive if any file misses, without
-naming it. WeatherMap ships `.sh`, `.csv`, `.jsp`, and
+naming it. GeoView ships `.sh`, `.csv`, `.jsp`, and
 `.properties.example` files. Add the missing extensions to
 `appDeploymentExtensionWhitelist` in
 `<PC_HOME>/PC/webapps/pc/WEB-INF/cfg/portal.console.properties`, then
@@ -926,7 +926,7 @@ proxy couldn't load compliance. DevTools → Network, look for
 
 **A device shows "Not in NCM" but NCM manages it** — its host name and
 IP address in NetOps don't match NCM's device name, host name, or
-management IP; or two NCM devices share that name or IP, and WeatherMap
+management IP; or two NCM devices share that name or IP, and GeoView
 won't guess between them.
 
 **Non-compliant device but no failed policies listed** — status comes
@@ -944,7 +944,7 @@ Triage View page id for your environment.
 
 **No Precipitation, Temperature, Wind or Clouds in the Env menu** — no
 OpenWeatherMap key is set: `owmApiKey` in `runtime-config.json` is
-empty. That's how WeatherMap ships. Run `bash setup.sh` and paste your
+empty. That's how GeoView ships. Run `bash setup.sh` and paste your
 key, or edit the file, then refresh. Getting a key is covered in the
 README under
 [Getting an OpenWeatherMap API key](../README.md#getting-an-openweathermap-api-key).
@@ -952,7 +952,7 @@ Weather Radar works without one.
 
 **Radar looks blurry when zoomed in close** — expected. RainViewer's
 free radar stops at a fixed level of detail (its zoom level 7 — about
-a US state filling the screen). Zoom in further and WeatherMap stretches the most
+a US state filling the screen). Zoom in further and GeoView stretches the most
 detailed radar it has rather than showing RainViewer's grey "Zoom Level
 Not Supported" squares.
 
@@ -997,10 +997,10 @@ doesn't change, check the key's spelling and that the value is a bare
 See [Choosing which layers start on](#choosing-which-layers-start-on-defaultlayers).
 
 **Layer choices aren't remembered between visits** — the browser isn't
-keeping WeatherMap's saved settings. Common causes: a private/incognito
+keeping GeoView's saved settings. Common causes: a private/incognito
 window (everything is discarded when it closes), a browser policy that
 clears site data on exit, or a policy that blocks site storage
-altogether. WeatherMap still works in these cases — it just starts from
+altogether. GeoView still works in these cases — it just starts from
 `defaultLayers` every time. To check, open DevTools → **Application**
 (Chrome/Edge) or **Storage** (Firefox) → **Local Storage** → your
 Portal's address, tick a layer, and look for a key starting
@@ -1013,14 +1013,14 @@ OpenWeatherMap key is set. See *No Precipitation, Temperature, Wind or
 Clouds in the Env menu* above.
 
 **CPU / memory / availability don't change between reloads** — check
-the dashboard's time range. WeatherMap only moves the window forward
+the dashboard's time range. GeoView only moves the window forward
 when the range ends at about the time the map loaded, such as "last
 hour". A range that ended earlier is treated as a fixed historical view
 and its numbers stay the same by design.
 
 **The banner turns amber or red ("Alarms not updated since 5:24 PM")** —
 a background refresh is failing, and the map is showing the last data it
-got. Amber means WeatherMap is still retrying; red means that data hasn't
+got. Amber means GeoView is still retrying; red means that data hasn't
 updated for three of its refresh intervals, and at least 5 minutes (with
 the default intervals: alarms 5 minutes, devices 15). Reload the page first. On a NOC screen with Portal auto-refresh
 off, the usual cause is an expired Portal session: the Spectrum proxy then
@@ -1034,7 +1034,7 @@ update, e.g. "67 devices · updated 5:24 PM".
 **Map doesn't update unless the page is reloaded** — check the refresh
 intervals in `runtime-config.json` (`alarms.refreshIntervalMs`,
 `devices.refreshIntervalMs`) aren't `0`. If a background refresh fails,
-WeatherMap keeps the last good data on screen and logs a warning in the
+GeoView keeps the last good data on screen and logs a warning in the
 browser console (*Alarm refresh failed* / *Device refresh failed*);
 the next refresh tries again.
 
