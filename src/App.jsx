@@ -45,6 +45,8 @@ import TunnelLegend from './components/TunnelLegend.jsx'
 import AppNetaLayer from './components/AppNetaLayer.jsx'
 import AppNetaLegend from './components/AppNetaLegend.jsx'
 import DeviceSearch from './components/DeviceSearch.jsx'
+import { PopupViewKeeper, ShowAllControl, fitToDevices } from './components/MapViewControls.jsx'
+import { PopupViewMemory } from './lib/popupView.js'
 
 // Cluster bubble takes the color of the highest-severity device inside it.
 // data-severity is embedded in each marker's icon HTML by DeviceMarker.
@@ -464,6 +466,8 @@ export default function App() {
   //      prefer the one with non-null cpu/memory metrics.
   //   3. Otherwise keep the first encountered.
   // The right long-term fix is for the PC admin to delete the stale record.
+  // Where to put the map back when a popup that moved it closes (src/lib/popupView.js).
+  const popupViewMemory = useMemo(() => new PopupViewMemory(), [])
   const dedupedDevices = useMemo(() => {
     if (devicesWithAlarms.length === 0) return devicesWithAlarms
     const tunnelIds = new Set()
@@ -1047,6 +1051,8 @@ export default function App() {
 
         <FitBoundsToDevices devices={dedupedDevices} onSettled={onMapSettled} />
         <DeviceSearch devices={searchableDevices} markers={markerRegistry} clusterRef={clusterRef} />
+        <PopupViewKeeper memory={popupViewMemory} />
+        <ShowAllControl devices={dedupedDevices} memory={popupViewMemory} />
 
         <LayersControlLabeler />
         <LayerPrefsReset />
@@ -1390,8 +1396,7 @@ function FitBoundsToDevices({ devices, onSettled }) {
       clearTimeout(fallback)
       map.off('moveend', settle)
     }
-    const bounds = L.latLngBounds(devices.map((d) => [d.latitude, d.longitude]))
-    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 })
+    fitToDevices(map, devices)
     // No cleanup here on purpose: a device or alarm update arriving mid-zoom
     // re-runs this effect (it returns straight away), and settling in the
     // cleanup would let weather tiles start before the zoom has finished.
