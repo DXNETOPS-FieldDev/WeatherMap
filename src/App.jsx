@@ -17,6 +17,7 @@ import { fetchThresholdAlarms } from './api/pc-alarms.js'
 import { fetchNetworkMetrics } from './api/network-metrics.js'
 import { SEVERITIES, parseSelectedSeverities } from './lib/threshold-alarms.js'
 import { getConfig } from './lib/config.js'
+import { owmApiKeyFrom } from './lib/weatherTiles.js'
 import DeviceMarker from './components/DeviceMarker.jsx'
 import RainviewerLayer from './components/RainviewerLayer.jsx'
 import Legend from './components/Legend.jsx'
@@ -115,7 +116,9 @@ function makeSortByPrefix(order) {
 export default function App() {
   const params = useUrlParams()
   const config = getConfig()
-  const owmApiKey = config.owmApiKey
+  // '' when no key is configured: the four OpenWeatherMap layers are then
+  // left out of the Env menu and the popup's Weather tab explains why.
+  const owmApiKey = owmApiKeyFrom(config)
   const { center: defaultCenter, zoom: defaultZoom } = config.mapDefaults
   const [devices, setDevices] = useState([])
   const [loading, setLoading] = useState(true)
@@ -701,34 +704,44 @@ export default function App() {
           sortLayers
           sortFunction={makeSortByPrefix(['Precipitation', 'Temperature', 'Wind', 'Clouds', 'Weather Radar', 'Power Outages'])}
         >
-          <Overlay checked name="Precipitation">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
-          <Overlay name="Temperature">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
-          <Overlay name="Wind">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
-          <Overlay name="Clouds">
-            <TileLayer
-              attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
-              url={`https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
-              opacity={0.6}
-            />
-          </Overlay>
+          {/* OpenWeatherMap layers need a key (owmApiKey in runtime-config.json);
+              without one they're left out of the menu rather than shown empty. */}
+          {owmApiKey && (
+            <Overlay checked name="Precipitation">
+              <TileLayer
+                attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                url={`https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                opacity={0.6}
+              />
+            </Overlay>
+          )}
+          {owmApiKey && (
+            <Overlay name="Temperature">
+              <TileLayer
+                attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                url={`https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                opacity={0.6}
+              />
+            </Overlay>
+          )}
+          {owmApiKey && (
+            <Overlay name="Wind">
+              <TileLayer
+                attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                url={`https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                opacity={0.6}
+              />
+            </Overlay>
+          )}
+          {owmApiKey && (
+            <Overlay name="Clouds">
+              <TileLayer
+                attribution='&copy; <a href="https://openweathermap.org">OpenWeatherMap</a>'
+                url={`https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${owmApiKey}`}
+                opacity={0.6}
+              />
+            </Overlay>
+          )}
           <Overlay name="Weather Radar">
             <RainviewerLayer host={radarFrames.host} frames={radarFrames.frames} />
           </Overlay>

@@ -18,8 +18,8 @@
 # Prompts for Spectrum (optional), AppNeta (optional), the Data
 # Aggregator (asked whenever AppNeta is configured — it's always
 # deployed alongside NetOps Portal, so there's no reason to skip it),
-# NCM configuration compliance (optional), and the Triage View page id,
-# then writes the real .properties files
+# NCM configuration compliance (optional), an OpenWeatherMap API key
+# (optional), and the Triage View page id, then writes the real .properties files
 # and updates runtime-config.json. No Node/npm needed —
 # this is plain bash, since most customer environments won't have a
 # JS build toolchain installed.
@@ -195,6 +195,60 @@ if ask_yn "Configure NCM (device configuration compliance)?" "N"; then
   echo "  Set the NCM link URL in runtime-config.json."
   echo ""
 fi
+
+# --- runtime-config.json: OpenWeatherMap API key (optional) -------------
+
+# WeatherMap doesn't ship an OpenWeatherMap key. Without one, the
+# Precipitation / Temperature / Wind / Clouds layers and the popup's Weather
+# tab are hidden; Weather Radar (RainViewer) needs no key and still works.
+# The key isn't a password — users' browsers send it straight to
+# OpenWeatherMap — so it's read visibly, which lets you check the paste.
+echo "--- OpenWeatherMap (Precipitation, Temperature, Wind, Clouds layers and the Weather tab) ---"
+echo "Free key: sign up at https://home.openweathermap.org/users/sign_up, then copy it"
+echo "from https://home.openweathermap.org/api_keys. Weather Radar works without one."
+current_owm=$(grep -o -E '"owmApiKey"[[:space:]]*:[[:space:]]*"[^"]*"' runtime-config.json 2>/dev/null \
+  | head -1 | sed -E 's/.*"([^"]*)"$/\1/' || true)
+if [[ -n "$current_owm" ]]; then
+  echo "A key is already set (ending ...${current_owm: -4})."
+  owm_key=$(ask "Paste a new OpenWeatherMap API key (blank = keep the current one)")
+else
+  owm_key=$(ask "Paste your OpenWeatherMap API key (blank = skip; those layers stay hidden)")
+fi
+owm_key="${owm_key//[[:space:]]/}"
+if [[ -z "$owm_key" ]]; then
+  if [[ -n "$current_owm" ]]; then
+    echo "  Kept the current key."
+  else
+    echo "  No key — the OpenWeatherMap layers and Weather tab stay hidden. Re-run to add one."
+  fi
+elif [[ ! "$owm_key" =~ ^[A-Za-z0-9]{16,64}$ ]]; then
+  echo "  That doesn't look like an OpenWeatherMap key (letters and digits only,"
+  echo "  usually 32 characters). Nothing changed — re-run setup.sh to try again."
+else
+  if grep -q '"owmApiKey"' runtime-config.json; then
+    sed -i.bak "s|\"owmApiKey\":[^,}]*|\"owmApiKey\": \"${owm_key}\"|" runtime-config.json
+  else
+    # A runtime-config.json from before the key was a setting: add it first.
+    sed -i.bak "0,/{/s//{\n  \"owmApiKey\": \"${owm_key}\",/" runtime-config.json
+  fi
+  rm -f runtime-config.json.bak
+  echo "  Saved the key in runtime-config.json."
+  # Best-effort check. Users' browsers call OpenWeatherMap, not this server,
+  # so a server without internet access can't test it — that's not an error.
+  if command -v curl >/dev/null 2>&1; then
+    owm_code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' \
+      "https://api.openweathermap.org/data/2.5/weather?lat=0&lon=0&appid=${owm_key}" || true)
+    case "$owm_code" in
+      200) echo "  OpenWeatherMap accepted the key." ;;
+      401) echo "  OpenWeatherMap doesn't accept this key yet. A brand-new key can take up to"
+           echo "  a couple of hours to activate; if it still fails after that, check it at"
+           echo "  https://home.openweathermap.org/api_keys." ;;
+      *)   echo "  Couldn't check the key from this server (no reply from OpenWeatherMap)."
+           echo "  That's fine if this server has no internet access — browsers make the calls." ;;
+    esac
+  fi
+fi
+echo ""
 
 # --- runtime-config.json: Triage View page id (required) ----------------
 

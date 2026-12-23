@@ -441,16 +441,19 @@ the iframe — no build needed.
   exist on your Portal. If you're upgrading, check this value.)
 
 **Worth checking before going live:**
-- **`owmApiKey`** — ships with a shared testing key. Get your own free
-  key at https://openweathermap.org/api so weather features aren't
-  subject to someone else's rate limit.
+- **`owmApiKey`** — ships empty: WeatherMap doesn't include an
+  OpenWeatherMap key. Without one, the Precipitation, Temperature, Wind and
+  Clouds layers are left out of the Env menu (Weather Radar needs no key and
+  stays), and the popup's Weather tab says weather isn't set up. Get a free key at https://home.openweathermap.org/users/sign_up and
+  enter it when `setup.sh` asks, or set it here. A new key can take a couple
+  of hours to start working.
 - **`odata.topLimit`** — ships at `500`. If your target group has more
   devices than this, they'll be silently truncated. Check your device
   count and raise this if needed.
 
 | Key | Purpose |
 |---|---|
-| `owmApiKey` | OpenWeatherMap API key for weather overlays and the popup's Weather tab. *Worth checking before going live — see above.* |
+| `owmApiKey` | Your OpenWeatherMap API key, for the four OpenWeatherMap layers and the popup's Weather tab. Ships empty. *Worth checking before going live — see above.* |
 | `mapDefaults.center` / `.zoom` | Initial map view before devices load. Defaults to the continental US. |
 | `clusterRadius` | Pixel radius for marker clustering. Lower = clusters break apart sooner as you zoom in. |
 | `odata.topLimit` | Maximum devices returned per OData query. *Worth checking before going live — see above.* |
