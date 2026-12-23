@@ -129,6 +129,12 @@ body,
   padding-top: 4px;
 }
 
+/* A long tab (many alarms) scrolls inside the popup instead of running off the map (src/lib/popupFit.js). */
+.tabbed-popup .tab-content {
+  max-height: var(--popup-body-max, none);
+  overflow-y: auto;
+}
+
 .tab-content p {
   margin: 5px 0;
   font-size: 13px;
