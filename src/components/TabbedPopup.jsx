@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
-import { Popup } from 'react-leaflet'
+import { useState, useEffect, useRef } from 'react'
+import { Popup, useMap } from 'react-leaflet'
 import { topSeverity } from '../api/spectrum.js'
 import { getConfig } from '../lib/config.js'
 import { fireFacts, fireSource, distanceText } from '../api/wildfires.js'
 import IspStatus from './IspStatus.jsx'
+import { popupBodyMaxHeight, POPUP_PAN_PADDING_TOP_LEFT, POPUP_PAN_PADDING_BOTTOM_RIGHT } from '../lib/popupFit.js'
 
 const SEVERITY_COLOR = {
   Critical: '#d32f2f',
@@ -57,9 +58,30 @@ export default function TabbedPopup({ device, apiKey }) {
       .finally(() => setWeatherLoading(false))
   }, [activeTab, weather, weatherLoading, device.latitude, device.longitude, apiKey])
 
+  // Keep the popup inside the map (src/lib/popupFit.js): the body gets a height budget from the map's height and
+  // scrolls, and auto-pan runs again whenever the tab or the map size changes, since a longer tab grows the popup
+  // upwards from its marker.
+  const map = useMap()
+  const [mapHeight, setMapHeight] = useState(() => map.getSize().y)
+  useEffect(() => {
+    const onResize = () => setMapHeight(map.getSize().y)
+    map.on('resize', onResize)
+    return () => { map.off('resize', onResize) }
+  }, [map])
+  const popupRef = useRef(null)
+  useEffect(() => { popupRef.current?.update() }, [activeTab, mapHeight, weather])
+  const bodyMax = popupBodyMaxHeight(mapHeight)
+
   return (
-    <Popup minWidth={280} maxWidth={340} className={severityClass}>
-      <div className="tabbed-popup">
+    <Popup
+      ref={popupRef}
+      minWidth={280}
+      maxWidth={340}
+      className={severityClass}
+      autoPanPaddingTopLeft={POPUP_PAN_PADDING_TOP_LEFT}
+      autoPanPaddingBottomRight={POPUP_PAN_PADDING_BOTTOM_RIGHT}
+    >
+      <div className="tabbed-popup" style={bodyMax ? { '--popup-body-max': `${bodyMax}px` } : undefined}>
         <div className="tabs">
           <button
             className={`tab ${activeTab === 'site' ? 'active' : ''}`}
