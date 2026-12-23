@@ -856,6 +856,13 @@ export default function App() {
   }, [gatewaysConfigured, params.debug, gatewayRefs, gatewayDevices, siteTunnels, groupDeviceIds,
     gatewayError, allGatewaysOn, drawnGateways])
   useOverlayLabels(envControlRef, { 'Power Outages': outagesLabel })
+  // A marker's new icon (setIcon) doesn't redraw the cluster bubble it sits in; markercluster redraws bubbles only
+  // when it re-clusters, e.g. on zoom. So the bubbles are refreshed after the markers update, or a bubble would keep
+  // the alarm colour from the last zoom (a new Critical alarm left it green). Runs after the DeviceMarker children
+  // have applied their new icons (child effects run first).
+  useEffect(() => {
+    clusterRef.current?.refreshClusters()
+  }, [displayedDevices])
   // The Gateways section of the Sites legend (null when no gateways are configured).
   const gatewayRows = useMemo(
     () => (gatewaysConfigured && !params.debug
