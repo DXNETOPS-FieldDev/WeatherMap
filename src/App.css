@@ -766,3 +766,10 @@ body,
   font-size: 0.9em;
   color: #555;
 }
+
+/* "Show all devices" button under the zoom buttons */
+.show-all-control a {
+  font-size: 18px;
+  line-height: 30px;
+  font-weight: bold;
+}
