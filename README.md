@@ -3,6 +3,13 @@
 > **NetOps GeoView was called NetOps WeatherMap.** Only the name you see has changed. The App View's folder
 > (`WeatherMap`), its zip (`WeatherMap.zip`), this repository and every file name are the same as before.
 > Users' saved layer choices are kept: they are stored per install folder, which hasn't changed.
+>
+> **Upgrading from WeatherMap** works like any upgrade (App Deployment with *Replace existing apps*, then
+> restore the backed-up settings; see [Upgrading](#upgrading-an-existing-install)). The Portal replaces the app in place: the App View list shows
+> *NetOps GeoView* instead of *NetOps WeatherMap*, with no second entry, and existing dashboard panels keep
+> working because they point at the install folder. A panel's header keeps the name it had when the panel was
+> added (*App View - NetOps WeatherMap*) until an administrator changes it; the dashboard page's own title is
+> also set per Portal. Verified on a lab Portal on 2026-12-22.
 
 A geographic, single-pane operations view that puts your network **on the
 map** — devices, SD-WAN tunnels, AppNeta paths, alarms, weather, and
