@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { useMap } from 'react-leaflet'
 
-/** Fit the map to these devices: the view WeatherMap opens with, and what "Show all devices" returns to. */
+/** Fit the map to these devices: the view WeatherMap opens with, and what the "Re-center map" button returns to. */
 export function fitToDevices(map, devices) {
   if (!devices.length) return false
   map.fitBounds(L.latLngBounds(devices.map((d) => [d.latitude, d.longitude])), { padding: [40, 40], maxZoom: 12 })
@@ -38,7 +38,11 @@ export function PopupViewKeeper({ memory }) {
   return null
 }
 
-/** A "Show all devices" button under the zoom buttons: closes any popup and fits the map to every device. */
+/**
+ * A "Re-center map" button under the zoom buttons: closes any popup and fits the map to every device. Its tooltip
+ * is drawn by CSS (.show-all-control) so it shows at once on hover; a browser title tooltip comes late or, inside
+ * the Portal's frame, not at all.
+ */
 export function ShowAllControl({ devices, memory }) {
   const map = useMap()
   const devicesRef = useRef(devices)
@@ -50,9 +54,9 @@ export function ShowAllControl({ devices, memory }) {
         const bar = L.DomUtil.create('div', 'leaflet-bar show-all-control')
         const button = L.DomUtil.create('a', '', bar)
         button.href = '#'
-        button.title = 'Show all devices'
         button.setAttribute('role', 'button')
-        button.setAttribute('aria-label', 'Show all devices')
+        button.setAttribute('aria-label', 'Re-center map')
+        button.dataset.tip = 'Re-center map'
         button.innerHTML = '&#8962;'
         L.DomEvent.disableClickPropagation(bar)
         L.DomEvent.on(button, 'click', (e) => {
