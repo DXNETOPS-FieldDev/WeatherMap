@@ -788,3 +788,10 @@ body,
   letter-spacing: 0.5px;
   vertical-align: 1px;
 }
+
+/* "Show all devices" button under the zoom buttons */
+.show-all-control a {
+  font-size: 18px;
+  line-height: 30px;
+  font-weight: bold;
+}
